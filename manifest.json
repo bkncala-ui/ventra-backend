@@ -1,0 +1,10 @@
+{
+  "name": "VENTRA",
+  "short_name": "VENTRA",
+  "description": "Entrepreneurship school, business toolkit, marketplace and entrepreneur network.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F3F5F8",
+  "theme_color": "#F3F5F8",
+  "icons": []
+}
