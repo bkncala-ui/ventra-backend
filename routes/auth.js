@@ -92,4 +92,97 @@ router.post('/login', async (req, res) => {
   }
 });
 
+// GET /api/auth/me
+router.get('/me', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ message: 'No authentication token provided.' });
+    }
+
+    const token = authHeader.split(' ')[1];
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    const user = await User.findById(decoded.userId).select('-password');
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    res.json({
+      user,
+    });
+  } catch (err) {
+    console.error('Get user error:', err.message);
+    res.status(401).json({ message: 'Invalid or expired token.' });
+  }
+});
+
+// PUT /api/auth/me/data
+router.put('/me/data', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({
+        message: 'No authentication token provided.',
+      });
+    }
+
+    const token = authHeader.split(' ')[1];
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    const allowedFields = [
+      'onboarding',
+      'businessData',
+      'learningData',
+      'buildData',
+      'profitLabData',
+      'marketData',
+    ];
+
+    const updates = {};
+
+    for (const field of allowedFields) {
+      if (Object.prototype.hasOwnProperty.call(req.body, field)) {
+        updates[field] = req.body[field];
+      }
+    }
+
+    const user = await User.findByIdAndUpdate(
+      decoded.userId,
+      { $set: updates },
+      { new: true, runValidators: true }
+    ).select('-password');
+
+    if (!user) {
+      return res.status(404).json({
+        message: 'User not found.',
+      });
+    }
+
+    res.json({
+      message: 'VENTRA data saved successfully.',
+      user,
+    });
+  } catch (err) {
+    console.error('Save user data error:', err.message);
+
+    if (
+      err.name === 'JsonWebTokenError' ||
+      err.name === 'TokenExpiredError'
+    ) {
+      return res.status(401).json({
+        message: 'Invalid or expired token.',
+      });
+    }
+
+    res.status(500).json({
+      message: 'Server error while saving VENTRA data.',
+    });
+  }
+});
+
 module.exports = router;
