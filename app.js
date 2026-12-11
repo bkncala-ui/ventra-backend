@@ -270,6 +270,15 @@ async function loadAccount(){
 
     const data=await res.json();
     AUTH.user=data.user||null;
+
+    const remoteState=AUTH.user?.businessData?.state;
+    if(remoteState && typeof remoteState==='object' && !Array.isArray(remoteState)){
+      S=Object.assign(defaultState(),remoteState);
+      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+    }else{
+      await saveAccountData();
+    }
+
     AUTH.ready=true;
     return AUTH.user;
   }catch(err){
@@ -340,7 +349,13 @@ function defaultState(){return{dna:null,ob:{step:0,data:{capital:500,time:'1h',e
  market:{entry:{interest:0,ready:40,budget:0}},
  posts:[],likes:{},follows:{},connects:{},convos:{},deals:[],listings:[],interest:{},privacy:{bio:true,businesses:true,skills:true,achievements:true,xp:true,connections:false,services:true,opps:true},profile:{bio:'',site:'',social:'',offers:''},chat:[],customTasks:[],sub:null,payments:[],coachUse:{date:'',n:0},ui:{tab:{},filter:{},open:{}}}}
 let S=(function(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.ob)return Object.assign(defaultState(),v)}catch(e){}return defaultState()})();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let accountSaveTimer=null;
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(!AUTH.ready||!AUTH.token||!AUTH.user)return;
+  clearTimeout(accountSaveTimer);
+  accountSaveTimer=setTimeout(()=>{saveAccountData()},700);
+}
 function setPath(o,p,v){const k=p.split('.');let c=o;for(let i=0;i<k.length-1;i++){if(c[k[i]]==null||typeof c[k[i]]!=='object')c[k[i]]={};c=c[k[i]]}c[k[k.length-1]]=v}
 function getPath(o,p,def=''){try{const v=p.split('.').reduce((c,k)=>c[k],o);return v==null?def:v}catch(e){return def}}
 
