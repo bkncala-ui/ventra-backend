@@ -213,7 +213,7 @@ const KNOWN_BRANDS=['Nike','Adidas','Puma','New Balance','Woolworths','Checkers'
 const PALETTES=[['Ocean',['#0B5FA5','#12B5CB','#0A1F33']],['Ember',['#D9480F','#F59F00','#2B1B12']],['Forest',['#1F6F4A','#8BC34A','#10231B']],['Midnight',['#1E2A78','#7B8CFF','#0B1030']],['Sunset',['#C2255C','#FF922B','#2A0F1E']],['Mono',['#111111','#6B6B6B','#F2F2F2']],['Royal',['#5B2A86','#D4A017','#1B0F2B']],['Mint',['#0CA678','#74C69D','#0B2B22']]];
 const FONTS={modern:['Space Grotesk','Modern sans'],serif:['Playfair Display','Classic serif'],rounded:['Nunito','Friendly rounded'],condensed:['Oswald','Bold condensed'],mono:['JetBrains Mono','Technical mono']};
 const SHAPES=['hex','ring','bolt','peak','leaf','wave','star','arrow','diamond','orbit'];
-const PLANS={free:{n:'Free',price:0,gens:3,exp:false,adv:false},starter:{n:'Starter',price:99,gens:30,exp:true,adv:false},pro:{n:'Pro',price:249,gens:150,exp:true,adv:true},scale:{n:'Scale',price:599,gens:Infinity,exp:true,adv:true},vip:{n:'Founder access',price:0,gens:Infinity,exp:true,adv:true}};
+const PLANS={free:{n:'Free',price:0,gens:3,exp:false,adv:false},starter:{n:'Starter',price:99,gens:30,exp:true,adv:false},pro:{n:'Pro',price:449,gens:150,exp:true,adv:true},scale:{n:'Scale',price:899,gens:Infinity,exp:true,adv:true},vip:{n:'Founder access',price:0,gens:Infinity,exp:true,adv:true}};
 const SLOGAN_STYLES=['Professional','Bold','Minimal','Inspirational','Funny','Premium','Youthful','Luxury','Technical'];
 const SLOGANS={
 Professional:['{N}. Built for {c}.','Reliable {i} for {c}.','{N}: dependable from day one.','Clear service. Real results.'],
@@ -230,7 +230,7 @@ const NAME_SUFFIX=[['ly','light and modern'],['ora','smooth and global'],['ify',
 /* ===== STATE & HELPERS ===== */
 const KEY='ventra.v1';
 /* ===== ACCOUNT AUTH ===== */
-const API_BASE = '/api';
+const API_BASE = 'https://ventra-backend-9094.onrender.com/api';
 
 const AUTH = {
   token: localStorage.getItem('ventra.authToken') || '',
@@ -345,7 +345,7 @@ function pick(r,arr){return arr[Math.floor(r()*arr.length)]}
 function shuffle(r,arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
 function defaultState(){return{dna:null,ob:{step:0,data:{capital:500,time:'1h',experience:'beginner',goal:GOALS[0],period:'Monthly',deadline:'3 months',hasCustomers:'no',hasSales:'no',age:'none',horizon:'long',resources:['Phone'],brand:['Friendly'],model:MODELS[0],industry:'general'}},roadmap:null,done:{},lessons:{},xp:0,memory:[],experiments:[],revLog:[],
- brand:{plan:'free',unlocked:false,used:0,tab:'names',form:{style:'Premium',feeling:'Trust',palettes:[0],font:'modern',types:['combination','wordmark'],symbol:'hex',likes:'',dislikes:'',sloganStyle:'Professional',checkName:''},names:[],favNames:[],slogans:[],favSlogans:[],concepts:[],gen:0,sel:null,saved:[],kit:null},
+ growth:{profit:{price:250,cost:90,fixed:3500,sales:40,target:10000},team:[],opportunities:[],customers:[],proof:{evidence:'',milestones:''},marketing:{goal:'Get enquiries',offer:'',budget:250,copy:''},review:{wins:'',blockers:'',next:'',saved:''},toolkit:{}},brand:{plan:'free',unlocked:false,used:0,tab:'names',form:{style:'Premium',feeling:'Trust',palettes:[0],font:'modern',types:['combination','wordmark'],symbol:'hex',likes:'',dislikes:'',sloganStyle:'Professional',checkName:''},names:[],favNames:[],slogans:[],favSlogans:[],concepts:[],gen:0,sel:null,saved:[],kit:null},
  market:{entry:{interest:0,ready:40,budget:0}},
  posts:[],likes:{},follows:{},connects:{},convos:{},deals:[],listings:[],interest:{},privacy:{bio:true,businesses:true,skills:true,achievements:true,xp:true,connections:false,services:true,opps:true},profile:{bio:'',site:'',social:'',offers:''},chat:[],customTasks:[],sub:null,payments:[],coachUse:{date:'',n:0},ui:{tab:{},filter:{},open:{}}}}
 let S=(function(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.ob)return Object.assign(defaultState(),v)}catch(e){}return defaultState()})();
@@ -451,6 +451,83 @@ function completeTask(id){
   if(id==='interview3'||id==='demand20'||id==='competitors5'){S.experiments.unshift({date:iso(today()),hypothesis:TASKS[id].t(D()),result:'Completed',lesson:''})}
   toast('+'+xp+' XP');
 }
+
+/* ===== GROWTH SUITE ===== */
+const GROWTH_TOOLS=[
+  {id:'profit',name:'Advanced Profit Lab',tier:'pro',desc:'Model margins, break-even sales and a monthly target.'},
+  {id:'team',name:'Team Workspace',tier:'scale',desc:'Keep roles, responsibilities and team contacts together.'},
+  {id:'radar',name:'Verified Opportunity Radar',tier:'scale',desc:'Track opportunity leads and your next verification steps.'},
+  {id:'proof',name:'Business Proof Pack',tier:'pro',desc:'Build a shareable snapshot of your business and its evidence.'},
+  {id:'marketing',name:'Marketing Studio',tier:'pro',desc:'Draft practical adverts and campaign ideas for your business.'},
+  {id:'customers',name:'Customer Follow-up Desk',tier:'pro',desc:'Track customers, follow-up dates and conversation notes.'},
+  {id:'toolkits',name:'Industry Toolkits',tier:'pro',desc:'Turn industry insights into a focused action checklist.'},
+  {id:'review',name:'Zuri Weekly Review',tier:'pro',desc:'Review progress, blockers and next actions each week.'}
+];
+function growthAllowed(id){
+  if(S.brand.plan==='vip')return true;
+  const rank={free:0,starter:1,pro:2,scale:3};
+  const tool=GROWTH_TOOLS.find(x=>x.id===id);
+  return !!tool&&(rank[S.brand.plan]||0)>=(tool.tier==='scale'?3:2);
+}
+function growthData(){
+  S.growth=S.growth||{};
+  S.growth.profit=S.growth.profit||{price:250,cost:90,fixed:3500,sales:40,target:10000};
+  S.growth.team=S.growth.team||[];
+  S.growth.opportunities=S.growth.opportunities||[];
+  S.growth.customers=S.growth.customers||[];
+  S.growth.proof=S.growth.proof||{evidence:'',milestones:''};
+  S.growth.marketing=S.growth.marketing||{goal:'Get enquiries',offer:'',budget:250,copy:''};
+  S.growth.review=S.growth.review||{wins:'',blockers:'',next:''};
+  S.growth.toolkit=S.growth.toolkit||{};
+  return S.growth;
+}
+function vGrowth(id){
+  const g=growthData(),d=D(),I=ind(d);
+  const tool=GROWTH_TOOLS.find(x=>x.id===id);
+  const title=tool?tool.name:'Growth Suite';
+  const links=GROWTH_TOOLS.map(x=>'<a class="btn sm '+(x.id===id?'primary':'')+'" href="#growth-'+x.id+'">'+esc(x.name)+'</a>').join('');
+  const top=head(title,tool?tool.desc:'Practical tools to help you find customers, improve margins and build proof.');
+  const nav='<div class="chips" style="margin-bottom:16px">'+links+'</div>';
+  if(!tool)return top+nav+'<div class="grid g2">'+GROWTH_TOOLS.map(x=>'<div class="card"><div class="row between"><h3>'+esc(x.name)+'</h3><span class="tag '+(x.tier==='scale'?'warn':'acc')+'">'+cap(x.tier)+' plan</span></div><p class="small muted" style="margin:6px 0 12px">'+esc(x.desc)+'</p><a class="btn primary sm" href="#growth-'+x.id+'">Open tool</a></div>').join('')+'</div><p class="disc" style="margin-top:16px">Growth Suite records are saved in this browser profile. Shared team access and live verified listings need connected services before they can work across accounts.</p>';
+  if(!growthAllowed(id))return top+nav+'<div class="card lift"><span class="tag warn">'+cap(tool.tier)+' plan feature</span><h3 style="margin-top:10px">Included with '+cap(tool.tier)+'</h3><p class="small muted" style="margin:6px 0 12px">Your saved work stays on this device. Compare plans to unlock this tool.</p><a class="btn primary" href="#premium">View plans</a></div>';
+  if(id==='profit'){
+    const p=g.profit,price=Math.max(0,+p.price||0),cost=Math.max(0,+p.cost||0),fixed=Math.max(0,+p.fixed||0),sales=Math.max(0,+p.sales||0),target=Math.max(0,+p.target||0),margin=price-cost,breakEven=margin>0?Math.ceil(fixed/margin):null,profit=margin*sales-fixed,targetSales=margin>0?Math.ceil((fixed+target)/margin):null;
+    return top+nav+'<div class="split" style="align-items:start"><div class="card"><h3>Your assumptions</h3><div class="grid g2"><label class="f">Selling price per sale (R)<input class="input" type="number" min="0" data-bind="growth.profit.price" data-num="1" data-rerender="1" value="'+esc(p.price)+'"></label><label class="f">Direct cost per sale (R)<input class="input" type="number" min="0" data-bind="growth.profit.cost" data-num="1" data-rerender="1" value="'+esc(p.cost)+'"></label><label class="f">Monthly fixed costs (R)<input class="input" type="number" min="0" data-bind="growth.profit.fixed" data-num="1" data-rerender="1" value="'+esc(p.fixed)+'"></label><label class="f">Sales per month<input class="input" type="number" min="0" data-bind="growth.profit.sales" data-num="1" data-rerender="1" value="'+esc(p.sales)+'"></label><label class="f">Monthly profit target (R)<input class="input" type="number" min="0" data-bind="growth.profit.target" data-num="1" data-rerender="1" value="'+esc(p.target)+'"></label></div><p class="small muted" style="margin-top:12px">A planning estimate only. It excludes tax, payment fees, returns and other costs you have not entered.</p></div><div class="stack"><div class="card"><h3>Estimated results</h3><div class="task"><span>Gross margin per sale</span><b class="mono">'+R(margin)+'</b></div><div class="task"><span>Break-even sales / month</span><b class="mono">'+(breakEven===null?'Price must exceed direct cost':breakEven)+'</b></div><div class="task"><span>Estimated monthly profit</span><b class="mono">'+R(profit)+'</b></div><div class="task"><span>Sales needed for target</span><b class="mono">'+(targetSales===null?'Price must exceed direct cost':targetSales)+'</b></div></div><div class="nextstep small">Try a price change and compare the break-even number before committing money.</div></div></div>';
+  }
+  if(id==='team'){
+    const rows=g.team.map((m,i)=>'<div class="task"><div style="flex:1"><div class="tt">'+esc(m.name)+' <span class="tag">'+esc(m.role)+'</span></div><div class="small muted">'+esc(m.email)+' · '+esc(m.status)+'</div></div>'+btn('growthRemoveTeam',String(i),'Remove','sm')+'</div>').join('')||'<p class="small muted">No team contacts added yet.</p>';
+    return top+nav+'<div class="grid g2" style="align-items:start"><div class="card"><h3>Workspace contacts</h3>'+rows+'<hr><label class="f">Name<input class="input" id="growth-team-name" maxlength="80"></label><label class="f" style="margin-top:8px">Email<input class="input" id="growth-team-email" type="email" maxlength="160"></label><label class="f" style="margin-top:8px">Role<select class="input" id="growth-team-role"><option>Contributor</option><option>Operations</option><option>Marketing</option><option>Sales</option></select></label><button class="btn primary" style="margin-top:10px" data-act="growthAddTeam">Add contact</button></div><div class="card"><span class="demo">Workspace preview</span><h3 style="margin-top:8px">Plan for collaboration</h3><p class="small muted">This prototype stores contacts in this browser only. It does not send invitations, create separate logins, or share business data with teammates yet.</p><p class="small muted" style="margin-top:10px">Scale includes up to 3 planned seats. Additional seat pricing: R59/month or R590/year.</p></div></div>';
+  }
+  if(id==='radar'){
+    const base=I.opps||[],saved=g.opportunities;
+    const cards=base.map((text,i)=>{const key=I.label+'|'+i,found=saved.find(x=>x.key===key);return'<div class="card"><div class="row between"><span class="tag warn">Research lead</span>'+ (found?'<span class="tag good">Saved to your list</span>':'')+'</div><h3 style="margin-top:8px">'+esc(text)+'</h3><p class="small muted" style="margin:6px 0 10px">Before spending money, confirm the organisation, deadline, eligibility rules and terms directly with the opportunity provider.</p>'+btn(found?'growthRemoveOpp':'growthSaveOpp',key,found?'Remove from list':'Track this lead',found?'sm':'primary sm')+'</div>'}).join('');
+    return top+nav+'<div class="card" style="margin-bottom:14px"><span class="demo">Early version · verify every lead yourself</span><p class="small muted" style="margin-top:8px">These are tailored research prompts based on VENTRA market notes, not live or independently verified funding, tender or grant listings. No application is submitted from VENTRA.</p></div><div class="grid g2">'+(cards||'<div class="card">No market leads found for this industry yet.</div>')+'</div>';
+  }
+  if(id==='proof'){
+    const pack='VENTRA BUSINESS PROOF PACK\\nBusiness: '+d.name+'\\nIndustry: '+I.label+'\\nStage: '+STAGE_LABEL[d.stage]+'\\nBusiness model: '+d.model+'\\nCustomer: '+(d.customer||'Not added')+'\\nOffer: '+(d.does||d.idea||'Not added')+'\\nRevenue target: '+R(d.targetAmount)+' '+String(d.targetPeriod||'').toLowerCase()+'\\nLogged revenue: '+R((S.revLog||[]).reduce((a,x)=>a+(+x.amount||0),0))+'\\nEvidence notes: '+(g.proof.evidence||'Not added')+'\\nMilestones: '+(g.proof.milestones||'Not added')+'\\n\\nThis pack is founder-provided information, not audited financial or legal proof.';
+    return top+nav+'<div class="split" style="align-items:start"><div class="card"><h3>Business snapshot</h3><dl class="kv"><dt>Business</dt><dd>'+esc(d.name)+'</dd><dt>Industry and stage</dt><dd>'+esc(I.label)+' · '+esc(STAGE_LABEL[d.stage])+'</dd><dt>Offer</dt><dd>'+esc(d.does||d.idea||'Add an offer in Business DNA.')+'</dd><dt>Revenue logged</dt><dd>'+R((S.revLog||[]).reduce((a,x)=>a+(+x.amount||0),0))+'</dd><dt>Revenue target</dt><dd>'+R(d.targetAmount)+' '+esc(d.targetPeriod||'')+'</dd></dl><label class="f" style="margin-top:12px">Evidence notes: customer feedback, orders, sales records<input class="input" data-bind="growth.proof.evidence" maxlength="1000" value="'+esc(g.proof.evidence)+'"></label><label class="f" style="margin-top:8px">Milestones you have reached<textarea class="input" data-bind="growth.proof.milestones" maxlength="1000">'+esc(g.proof.milestones)+'</textarea></label><button class="btn primary" style="margin-top:10px" data-act="growthCopyProof">Copy proof pack</button></div><div class="card"><h3>Suggested evidence checklist</h3>'+['A dated record of customer conversations','An itemised sales and expense record','Customer permission before sharing names or messages','A clear note explaining what has not been independently checked'].map(x=>'<div class="task"><span class="tag acc">Check</span><span>'+esc(x)+'</span></div>').join('')+'<p class="disc" style="margin-top:10px">Remove private customer details before sharing this pack.</p></div></div>';
+  }
+  if(id==='marketing'){
+    const m=g.marketing;
+    return top+nav+'<div class="grid g2" style="align-items:start"><div class="card"><h3>Campaign starter</h3><label class="f">Goal<select class="input" data-bind="growth.marketing.goal" data-rerender="1"><option '+(m.goal==='Get enquiries'?'selected':'')+'>Get enquiries</option><option '+(m.goal==='Promote an offer'?'selected':'')+'>Promote an offer</option><option '+(m.goal==='Announce a launch'?'selected':'')+'>Announce a launch</option><option '+(m.goal==='Bring customers back'?'selected':'')+'>Bring customers back</option></select></label><label class="f" style="margin-top:8px">Offer or product<input class="input" data-bind="growth.marketing.offer" maxlength="120" value="'+esc(m.offer)+'" placeholder="What are you promoting?"></label><label class="f" style="margin-top:8px">Test budget (R)<input class="input" type="number" min="0" data-bind="growth.marketing.budget" data-num="1" value="'+esc(m.budget)+'"></label><button class="btn primary" style="margin-top:10px" data-act="growthMakeAd">Draft campaign idea</button></div><div class="card"><h3>Draft</h3>'+(m.copy?'<p style="white-space:pre-wrap">'+esc(m.copy)+'</p>'+btn('growthCopyAd','','Copy draft','sm'):'<p class="small muted">Your campaign draft will appear here. Test with a small amount and check results before increasing spend.</p>')+'<p class="disc" style="margin-top:12px">Draft copy is a starting point. Check claims, prices and promotion rules before publishing.</p></div></div>';
+  }
+  if(id==='customers'){
+    const rows=g.customers.slice().sort((a,b)=>String(a.due).localeCompare(String(b.due))).map((x,i)=>'<div class="task"><button class="chk '+(x.done?'on':'')+'" data-act="growthToggleCustomer" data-arg="'+i+'" aria-label="Toggle follow-up">'+(x.done?'✓':'')+'</button><div style="flex:1"><div class="tt">'+esc(x.name)+' '+(x.done?'<span class="tag good">Done</span>':'<span class="tag warn">Follow up '+esc(x.due||'when ready')+'</span>')+'</div><div class="small muted">'+esc(x.email)+' · '+esc(x.notes)+'</div></div>'+btn('growthRemoveCustomer',String(i),'Remove','sm')+'</div>').join('')||'<p class="small muted">No follow-ups yet.</p>';
+    return top+nav+'<div class="split" style="align-items:start"><div class="card"><h3>Follow-up list</h3>'+rows+'</div><div class="card"><h3>Add a customer reminder</h3><label class="f">Customer or business name<input class="input" id="growth-customer-name" maxlength="100"></label><label class="f" style="margin-top:8px">Email or contact note<input class="input" id="growth-customer-email" maxlength="160"></label><label class="f" style="margin-top:8px">Follow-up date<input class="input" id="growth-customer-due" type="date"></label><label class="f" style="margin-top:8px">Private note<textarea class="input" id="growth-customer-notes" maxlength="500"></textarea></label><button class="btn primary" style="margin-top:10px" data-act="growthAddCustomer">Save reminder</button><p class="small muted" style="margin-top:10px">This list is stored in this browser profile. Do not enter sensitive personal information.</p></div></div>';
+  }
+  if(id==='toolkits'){
+    const list=(I.trends||[]).concat(I.opps||[]);
+    return top+nav+'<div class="grid g2" style="align-items:start"><div class="card"><span class="tag acc">'+esc(I.label)+'</span><h3 style="margin-top:8px">This week’s toolkit</h3><p class="small muted">Use each idea as a prompt. Adapt it to your customers and local rules.</p>'+list.map((x,i)=>'<div class="task"><button class="chk '+(g.toolkit[i]?'on':'')+'" data-act="growthToggleToolkit" data-arg="'+i+'">'+(g.toolkit[i]?'✓':'')+'</button><span class="'+(g.toolkit[i]?'tt done':'tt')+'">'+esc(x)+'</span></div>').join('')+'</div><div class="card"><h3>Industry signals to explore</h3>'+I.growing.map(x=>'<div class="task"><span class="tag good">Growing</span><span>'+esc(x)+'</span></div>').join('')+I.declining.map(x=>'<div class="task"><span class="tag">Watch</span><span>'+esc(x)+'</span></div>').join('')+'<p class="disc" style="margin-top:10px">Market notes are general guidance and may not reflect current local demand.</p></div></div>';
+  }
+  if(id==='review'){
+    const r=g.review,rev=(S.revLog||[]).filter(x=>daysBetween(new Date(x.date),today())<=7&&daysBetween(new Date(x.date),today())>=0).reduce((a,x)=>a+(+x.amount||0),0),completed=Object.keys(S.done||{}).length;
+    return top+nav+'<div class="grid g3" style="margin-bottom:14px"><div class="card kpi"><b>'+R(rev)+'</b><span>Revenue logged in last 7 days</span></div><div class="card kpi"><b>'+completed+'</b><span>Roadmap tasks completed</span></div><div class="card kpi"><b>'+Object.keys(S.lessons||{}).length+'</b><span>Lessons completed</span></div></div><div class="card"><h3>Your weekly check-in</h3><p class="small muted" style="margin:4px 0 12px">Zuri uses your saved VENTRA progress and your notes. This is a planning reflection, not financial advice.</p><label class="f">What went well?<textarea class="input" data-bind="growth.review.wins" maxlength="1000">'+esc(r.wins)+'</textarea></label><label class="f" style="margin-top:8px">What blocked progress?<textarea class="input" data-bind="growth.review.blockers" maxlength="1000">'+esc(r.blockers)+'</textarea></label><label class="f" style="margin-top:8px">Your most important next action<textarea class="input" data-bind="growth.review.next" maxlength="500">'+esc(r.next)+'</textarea></label><button class="btn primary" style="margin-top:10px" data-act="growthSaveReview">Save weekly review</button><p class="small muted" style="margin-top:8px">'+(r.saved?'Last saved '+esc(r.saved):'No review saved yet.')+'</p></div>';
+  }
+  return top+nav;
+}
+
+
+
 
 /* ===== HEALTH ===== */
 function healthScores(){
@@ -749,7 +826,7 @@ function tabs(group,list,cur){return`<div class="tabs" role="tablist">${list.map
 const tabOf=(g,def)=>S.ui.tab[g]||def;
 
 /* ===== ROUTER & SHELL ===== */
-const NAV=[['Journey',[['home','Home'],['roadmap','Roadmap'],['academy','Academy']]],['Build',[['brand','Brand Studio'],['health','Business Health'],['market','Your Market']]],['Connect',[['network','Network'],['marketplace','Marketplace'],['dealroom','DealRoom'],['match','VENTRA Match']]],['Coach',[['coach','Your Mentor'],['premium','Premium'],['profile','Profile'],['business','Business page']]]];
+const NAV=[['Journey',[['home','Home'],['roadmap','Roadmap'],['academy','Academy']]],['Build',[['brand','Brand Studio'],['health','Business Health'],['market','Your Market'],['growth','Growth Suite']]],['Connect',[['network','Network'],['marketplace','Marketplace'],['dealroom','DealRoom'],['match','VENTRA Match']]],['Coach',[['coach','Your Mentor'],['premium','Premium'],['profile','Profile'],['business','Business page']]]];
 function curRoute(){const h=(location.hash||'').slice(1);const [base,...r]=h.split('-');const id=r.join('-');let route=base||(S.dna?'home':'landing');if(!S.dna&&!['landing','onboard'].includes(route))route='landing';if(S.dna&&route==='landing')route='home';return{route,id}}
 function shell(inner,route){
   const sc=S.dna?healthScores():null;
@@ -766,7 +843,7 @@ let lastRoute='';
 function render(){
   const {route,id}=curRoute();const y=window.scrollY;const mi=$('#mentor-in');const miv=mi?mi.value:'';const ae=document.activeElement;const aid=ae&&ae.id,ss=ae&&ae.selectionStart,se=ae&&ae.selectionEnd;
   let html;
- const V={landing:vLanding,auth:vAuth,onboard:vOnboard,home:vHome,roadmap:vRoadmap,academy:vAcademy,market:vMarket,brand:vBrand,health:vHealth,network:vNetwork,marketplace:vMarketplace,dealroom:vDealroom,match:vMatch,profile:vProfile,business:vBusiness,coach:vMentor,premium:vPremium,payouts:vPayouts};
+ const V={landing:vLanding,auth:vAuth,onboard:vOnboard,home:vHome,roadmap:vRoadmap,academy:vAcademy,market:vMarket,brand:vBrand,health:vHealth,network:vNetwork,marketplace:vMarketplace,dealroom:vDealroom,match:vMatch,profile:vProfile,business:vBusiness,growth:vGrowth,coach:vMentor,premium:vPremium,payouts:vPayouts};
   const fn=V[route]||vHome;
   const inner=fn(id);
   html=(route==='landing'||route==='onboard')?simpleShell(inner):shell(inner,route);
@@ -1240,16 +1317,16 @@ function pay(key){
 }
 function vPremium(){
   const cur=S.brand.plan,yr=S.ui.cycle==='year';
-  const feats=[['Brand Studio generations','3','30 / month','150 / month','Unlimited'],['Export logos and full brand kit','Not included','Included','Included','Included'],['Logo variants, extended guidelines','Not included','Not included','Included','Included'],['AI Coach questions per day','5','Unlimited','Unlimited','Unlimited'],['Market Entry Advisor','Not included','Included','Included','Included'],['VENTRA Match results','Top 3','All','All','All']];
+  const feats=[['Brand Studio generations','3','30 / month','150 / month','Unlimited'],['Export logos and full brand kit','Not included','Included','Included','Included'],['Advanced Profit Lab','Not included','Not included','Included','Included'],['Business Proof Pack','Not included','Not included','Included','Included'],['Marketing Studio','Not included','Not included','Included','Included'],['Customer Follow-up Desk','Not included','Not included','Included','Included'],['Industry Toolkits and Zuri Weekly Review','Not included','Not included','Included','Included'],['Verified Opportunity Radar','Not included','Not included','Not included','Lead tracker beta'],['Team Workspace','Not included','Not included','Not included','3 planned seats'],['Additional team seat','Not included','Not included','Not included','R59 / month']];
   const plans=['free','starter','pro','scale'];
   const card=k=>{const p=PLANS[k];const price=k==='free'?'R0':R(yr?p.price*10:p.price);const on=cur===k;
-    return`<div class="card${k==='pro'?' lift':' flat'}" style="${on?'border-color:var(--accent)':''}"><div class="row between"><h3>${p.n}</h3>${k==='pro'?'<span class="tag warn">Most popular</span>':''}${on?'<span class="tag good">Current</span>':''}</div><div class="kpi" style="margin:6px 0"><b>${price}</b><span>${k==='free'?'Always free':yr?'per year (2 months free)':'per month'}</span></div><ul class="small" style="padding-left:18px;margin:0 0 12px"><li>${p.gens===Infinity?'Unlimited':p.gens} Brand Studio generations</li><li>${p.exp?'Export and full brand kit':'Previews only'}</li><li>${p.adv?'Logo variants and extended guidelines':'Standard tools'}</li></ul>${k==='free'?(on||isVip()?'':btn('cancelSub','','Switch to Free','sm')):(on?'<span class="small muted">Your plan</span>':btn('checkout',k,'Try demo','primary sm'))}</div>`};
+    return`<div class="card${k==='pro'?' lift':' flat'}" style="${on?'border-color:var(--accent)':''}"><div class="row between"><h3>${p.n}</h3>${k==='pro'?'<span class="tag warn">Most popular</span>':''}${on?'<span class="tag good">Current</span>':''}</div><div class="kpi" style="margin:6px 0"><b>${price}</b><span>${k==='free'?'Always free':yr?'per year (2 months free)':'per month'}</span></div><ul class="small" style="padding-left:18px;margin:0 0 12px"><li>${p.gens===Infinity?'Unlimited':p.gens} Brand Studio generations</li><li>${p.exp?'Export and full brand kit':'Previews only'}</li><li>${p.adv?'Logo variants and extended guidelines':'Standard tools'}</li><li>${k==='pro'||k==='scale'?'Growth Suite tools':'Core learning and planning'}</li><li>${k==='scale'?'Team Workspace and opportunity lead tracker':''}</li></ul>${k==='free'?(on||isVip()?'':btn('cancelSub','','Switch to Free','sm')):(on?'<span class="small muted">Your plan</span>':btn('checkout',k,'Try demo','primary sm'))}</div>`};
   return`${head('Premium','Unlock more generations, exports and coaching.')}${S.ui.premMsg?`<p class="tag warn" style="margin-bottom:12px">${esc(S.ui.premMsg)}</p>`:''}
   ${isVip()?`<div class="card lift" style="margin-bottom:16px;border-color:var(--good)"><h3>Founder access is active</h3><p class="small muted">Every feature is unlocked for free on this account. No subscription is needed.</p></div>`:''}
   <div class="row between" style="margin-bottom:12px"><div class="chips">${chipBtn('cycle','month','Monthly',!yr)}${chipBtn('cycle','year','Yearly',yr)}</div>${S.sub&&S.sub.card?`<span class="small muted">Card on file: ${esc(S.sub.card.brand)} ending ${esc(S.sub.card.last4)} ${btn('removeCard','','Remove','sm ghost')}</span>`:''}</div>
   <div class="grid g4" style="align-items:start">${plans.map(card).join('')}</div>
-  <div class="card" style="margin-top:16px"><h3>Compare plans</h3><div class="scroll-x"><table class="tbl"><thead><tr><th>Feature</th>${plans.map(k=>`<th>${PLANS[k].n}</th>`).join('')}</tr></thead><tbody>${feats.map(f=>`<tr><td>${f[0]}</td>${f.slice(1).map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="small muted" style="margin-top:8px">The Academy, roadmap, marketplace, network and DealRoom are free on every plan.</p></div>
-  <div class="grid g2" style="margin-top:16px;align-items:start"><div class="card"><h3>Just need one brand kit?</h3><p class="small muted" style="margin:4px 0 10px">Unlock export and the full kit for the logo you made, once, with no subscription.</p>${S.brand.unlocked?'<span class="tag good">Kit unlocked</span>':btn('checkout','kit','Unlock for R149')}</div>
+  <div class="card" style="margin-top:16px"><h3>Compare plans</h3><div class="scroll-x"><table class="tbl"><thead><tr><th>Feature</th>${plans.map(k=>`<th>${PLANS[k].n}</th>`).join('')}</tr></thead><tbody>${feats.map(f=>`<tr><td>${f[0]}</td>${f.slice(1).map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="small muted" style="margin-top:8px">The Academy, roadmap, marketplace, network and DealRoom are free on every plan. Pro unlocks the six founder tools; Scale adds the Team Workspace and opportunity lead tracker. Yearly billing is 10 monthly payments (2 months free).</p></div>
+  <div class="grid g2" style="margin-top:16px;align-items:start"><div class="card"><h3>Scale team seats</h3><p class="small muted" style="margin:4px 0 10px">Scale includes 3 planned seats. Each additional seat is R59/month or R590/year.</p><span class="small muted">Team invitations require the shared workspace service to be connected.</span></div><div class="card"><h3>Just need one brand kit?</h3><p class="small muted" style="margin:4px 0 10px">Unlock export and the full kit for the logo you made, once, with no subscription.</p>${S.brand.unlocked?'<span class="tag good">Kit unlocked</span>':btn('checkout','kit','Unlock for R149')}</div>
   <div class="card"><h3>Manage</h3>${S.sub&&S.sub.plan&&!isVip()&&isPaid()?`<p class="small">Active: <b>${PLANS[S.sub.plan].n}</b> since ${fmtDate(S.sub.since)}.</p>${btn('cancelSub','','Cancel subscription','sm')}`:'<p class="small muted">No active subscription.</p>'}${(S.payments||[]).length?`<hr><b class="small">Payments (demo)</b>${S.payments.slice(0,4).map(p=>`<div class="row between small"><span>${esc(p.item)} · ${fmtDate(p.date)}</span><span class="mono">${R(p.amount)}</span></div>`).join('')}`:''}</div></div>
   <p class="disc" style="margin-top:16px">Checkout is a working demo. No payment is taken until a payment provider is connected.</p>`;
 }
