@@ -8,7 +8,7 @@ const router = express.Router();
 // POST /api/auth/register
 router.post('/register', async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+   const { name, email, password } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({ message: 'Name, email, and password are required.' });
@@ -26,7 +26,7 @@ router.post('/register', async (req, res) => {
       name,
       email,
       password: hashedPassword,
-      role: role || 'student',
+      role: req.body.role === 'entrepreneur' ? 'entrepreneur' : 'student',
     });
 
     const token = jwt.sign(
@@ -91,7 +91,6 @@ router.post('/login', async (req, res) => {
     res.status(500).json({ message: 'Server error during login.' });
   }
 });
-
 // GET /api/auth/me
 router.get('/me', async (req, res) => {
   try {
