@@ -1762,7 +1762,7 @@ const ACT={
   forgotPassword:async()=>{
     const email=($('#auth-email')||{}).value?.trim().toLowerCase()||'';
     if(!email){toast('Enter your email address.');return}
-    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){toast('Enter a valid email address.');return}
+    if(!email.includes('@')||!email.slice(email.indexOf('@')+1).includes('.')){toast('Enter a valid email address.');return}
     try{
       const res=await fetch(`${API_BASE}/auth/forgot-password`,{
         method:'POST',
