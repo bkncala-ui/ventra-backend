@@ -827,7 +827,7 @@ const tabOf=(g,def)=>S.ui.tab[g]||def;
 
 /* ===== ROUTER & SHELL ===== */
 const NAV=[['Journey',[['home','Home'],['roadmap','Roadmap'],['academy','Academy']]],['Build',[['brand','Brand Studio'],['health','Business Health'],['market','Your Market'],['growth','Growth Suite']]],['Connect',[['network','Network'],['marketplace','Marketplace'],['dealroom','DealRoom'],['match','VENTRA Match']]],['Coach',[['coach','Your Mentor'],['premium','Premium'],['profile','Profile'],['business','Business page']]]];
-function curRoute(){const h=(location.hash||'').slice(1);const [base,...r]=h.split('-');const id=r.join('-');let route=base||(S.dna?'home':'landing');if(!S.dna&&!['landing','onboard'].includes(route))route='landing';if(S.dna&&route==='landing')route='home';return{route,id}}
+function curRoute(){const h=(location.hash||'').slice(1);const [base,...r]=h.split('-');const id=r.join('-');let route=base||(S.dna?'home':'landing');if(!S.dna&&!['landing','onboard','auth'].includes(route))route='landing';if(S.dna&&route==='landing')route='home';return{route,id}}
 function shell(inner,route){
   const sc=S.dna?healthScores():null;
   const NAVX=MEM.ownerUnlocked?NAV.map(([g,it])=>g==='Coach'?[g,it.concat([['payouts','Owner payouts']])]:[g,it]):NAV;const nav=NAVX.map(([g,items])=>`<div class="nav-group"><div class="eyebrow">${g}</div>${items.map(([r,l])=>{const bd=r==='dealroom'?Object.keys(S.convos).length:r==='health'?'':'';return`<a href="#${r}" ${route===r?'aria-current="page"':''} data-act="closeNav">${l}${bd?`<span class="badge">${bd}</span>`:''}</a>`}).join('')}</div>`).join('');
