@@ -22,6 +22,21 @@ const userSchema = new mongoose.Schema(
       minlength: 6,
     },
 
+    passwordResetTokenHash: {
+      type: String,
+      select: false,
+    },
+
+    passwordResetExpires: {
+      type: Date,
+      select: false,
+    },
+
+    passwordResetSentAt: {
+      type: Date,
+      select: false,
+    },
+
     role: {
       type: String,
       enum: ['student', 'entrepreneur', 'admin'],

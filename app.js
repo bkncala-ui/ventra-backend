@@ -827,7 +827,7 @@ const tabOf=(g,def)=>S.ui.tab[g]||def;
 
 /* ===== ROUTER & SHELL ===== */
 const NAV=[['Journey',[['home','Home'],['roadmap','Roadmap'],['academy','Academy']]],['Build',[['brand','Brand Studio'],['health','Business Health'],['market','Your Market'],['growth','Growth Suite']]],['Connect',[['network','Network'],['marketplace','Marketplace'],['dealroom','DealRoom'],['match','VENTRA Match']]],['Coach',[['coach','Your Mentor'],['premium','Premium'],['profile','Profile'],['business','Business page']]]];
-function curRoute(){const h=(location.hash||'').slice(1);const [base,...r]=h.split('-');const id=r.join('-');let route=base||(S.dna?'home':'landing');if(!S.dna&&!['landing','onboard','auth'].includes(route))route='landing';if(S.dna&&route==='landing')route='home';return{route,id}}
+function curRoute(){const h=(location.hash||'').slice(1);const [base,...r]=h.split('-');const id=r.join('-');let route=base||(S.dna?'home':'landing');if(!S.dna&&!['landing','onboard','auth','reset'].includes(route))route='landing';if(S.dna&&route==='landing')route='home';return{route,id}}
 function shell(inner,route){
   const sc=S.dna?healthScores():null;
   const NAVX=MEM.ownerUnlocked?NAV.map(([g,it])=>g==='Coach'?[g,it.concat([['payouts','Owner payouts']])]:[g,it]):NAV;const nav=NAVX.map(([g,items])=>`<div class="nav-group"><div class="eyebrow">${g}</div>${items.map(([r,l])=>{const bd=r==='dealroom'?Object.keys(S.convos).length:r==='health'?'':'';return`<a href="#${r}" ${route===r?'aria-current="page"':''} data-act="closeNav">${l}${bd?`<span class="badge">${bd}</span>`:''}</a>`}).join('')}</div>`).join('');
@@ -843,7 +843,7 @@ let lastRoute='';
 function render(){
   const {route,id}=curRoute();const y=window.scrollY;const mi=$('#mentor-in');const miv=mi?mi.value:'';const ae=document.activeElement;const aid=ae&&ae.id,ss=ae&&ae.selectionStart,se=ae&&ae.selectionEnd;
   let html;
- const V={landing:vLanding,auth:vAuth,onboard:vOnboard,home:vHome,roadmap:vRoadmap,academy:vAcademy,market:vMarket,brand:vBrand,health:vHealth,network:vNetwork,marketplace:vMarketplace,dealroom:vDealroom,match:vMatch,profile:vProfile,business:vBusiness,growth:vGrowth,coach:vMentor,premium:vPremium,payouts:vPayouts};
+ const V={landing:vLanding,auth:vAuth,reset:vResetPassword,onboard:vOnboard,home:vHome,roadmap:vRoadmap,academy:vAcademy,market:vMarket,brand:vBrand,health:vHealth,network:vNetwork,marketplace:vMarketplace,dealroom:vDealroom,match:vMatch,profile:vProfile,business:vBusiness,growth:vGrowth,coach:vMentor,premium:vPremium,payouts:vPayouts};
   const fn=V[route]||vHome;
   const inner=fn(id);
   html=(route==='landing'||route==='onboard')?simpleShell(inner):shell(inner,route);
@@ -856,50 +856,63 @@ function render(){
 
 function vAuth(){
   const mode=S.ui.authMode||'login';
+  const email=esc(S.ui.authEmail||'');
+
+  if(mode==='forgot'){
+    return `
+      <div class="card lift" style="max-width:480px;margin:40px auto">
+        <div style="text-align:center;margin-bottom:24px">
+          <div class="eyebrow">VENTRA ACCOUNT</div>
+          <h1>Reset your password</h1>
+          <p class="muted">Enter your account email. If an account uses it, we’ll send a reset link.</p>
+        </div>
+        <div class="stack">
+          <label class="small">Email
+            <input class="input" id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" value="${email}">
+          </label>
+          <button class="btn primary" data-act="forgotPassword">Send reset link</button>
+          <button class="btn ghost" data-act="authToggle">Back to log in</button>
+        </div>
+      </div>
+    `;
+  }
 
   return `
     <div class="card lift" style="max-width:480px;margin:40px auto">
       <div style="text-align:center;margin-bottom:24px">
         <div class="eyebrow">VENTRA ACCOUNT</div>
         <h1>${mode==='login'?'Welcome back':'Create your account'}</h1>
-        <p class="muted">
-          ${mode==='login'
-            ?'Log in to continue building your business.'
-            :'Create your VENTRA account and keep your progress saved.'}
-        </p>
+        <p class="muted">${mode==='login'
+          ?'Log in to continue building your business.'
+          :'Create your VENTRA account and keep your progress saved.'}</p>
       </div>
-
       <div class="stack">
-
-        ${mode==='signup'?`
-          <label class="small">
-            Name
-            <input class="input" id="auth-name" autocomplete="name" placeholder="Your name">
-          </label>
-        `:''}
-
-        <label class="small">
-          Email
-          <input class="input" id="auth-email" type="email" autocomplete="email" placeholder="you@example.com">
+        ${mode==='signup'?'<label class="small">Name<input class="input" id="auth-name" autocomplete="name" placeholder="Your name"></label>':''}
+        <label class="small">Email
+          <input class="input" id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" value="${email}">
         </label>
-
-        <label class="small">
-          Password
+        <label class="small">Password
           <input class="input" id="auth-password" type="password" autocomplete="${mode==='login'?'current-password':'new-password'}" placeholder="At least 6 characters">
         </label>
+        ${mode==='login'?'<button class="btn ghost" data-act="authForgot">Forgot password?</button>':''}
+        <button class="btn primary" data-act="authSubmit">${mode==='login'?'Log in':'Create account'}</button>
+        <button class="btn ghost" data-act="authToggle">${mode==='login'?"Don't have an account? Sign up":'Already have an account? Log in'}</button>
+      </div>
+    </div>
+  `;
+}
 
-        <div id="auth-error" class="small" style="color:var(--danger);display:none"></div>
-
-        <button class="btn primary" data-act="authSubmit">
-          ${mode==='login'?'Log in':'Create account'}
-        </button>
-
-        <button class="btn ghost" data-act="authToggle">
-          ${mode==='login'
-            ?"Don't have an account? Sign up"
-            :'Already have an account? Log in'}
-        </button>
-
+function vResetPassword(token){
+  if(!/^[a-f0-9]{64}$/i.test(token||'')){
+    return `<div class="card lift" style="max-width:480px;margin:40px auto"><h1>Reset link unavailable</h1><p class="muted" style="margin:12px 0">Request a new password reset link to continue.</p><button class="btn primary" data-act="go" data-arg="auth">Go to log in</button></div>`;
+  }
+  return `
+    <div class="card lift" style="max-width:480px;margin:40px auto">
+      <div style="text-align:center;margin-bottom:24px"><div class="eyebrow">VENTRA ACCOUNT</div><h1>Choose a new password</h1><p class="muted">Use at least 8 characters.</p></div>
+      <div class="stack">
+        <label class="small">New password<input class="input" id="reset-password" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label>
+        <label class="small">Confirm new password<input class="input" id="reset-password-confirm" type="password" autocomplete="new-password" placeholder="Enter it again"></label>
+        <button class="btn primary" data-act="resetPassword" data-arg="${token}">Update password</button>
       </div>
     </div>
   `;
@@ -1734,9 +1747,62 @@ function loadSample(){
 }
 const ACT={
    authToggle:()=>{
-    S.ui.authMode=S.ui.authMode==='signup'?'login':'signup';
+    S.ui.authMode=S.ui.authMode==='login'?'signup':'login';
     save();
     render();
+  },
+
+  authForgot:()=>{
+    S.ui.authEmail=($('#auth-email')||{}).value?.trim()||'';
+    S.ui.authMode='forgot';
+    save();
+    render();
+  },
+
+  forgotPassword:async()=>{
+    const email=($('#auth-email')||{}).value?.trim().toLowerCase()||'';
+    if(!email){toast('Enter your email address.');return}
+    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){toast('Enter a valid email address.');return}
+    try{
+      const res=await fetch(`${API_BASE}/auth/forgot-password`,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({email}),
+      });
+      const data=await res.json();
+      if(!res.ok){toast(data.message||'Could not request a password reset.');return}
+      toast(data.message||'If the account exists, reset instructions will be sent.');
+    }catch(err){
+      console.error('Password reset request error:',err);
+      toast('Could not connect to VENTRA. Please try again.');
+    }
+  },
+
+  resetPassword:async(token)=>{
+    const password=($('#reset-password')||{}).value||'';
+    const confirmPassword=($('#reset-password-confirm')||{}).value||'';
+    if(password.length<8){toast('Use a password with at least 8 characters.');return}
+    if(password!==confirmPassword){toast('The passwords do not match.');return}
+    try{
+      const res=await fetch(`${API_BASE}/auth/reset-password`,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({token,password}),
+      });
+      const data=await res.json();
+      if(!res.ok){toast(data.message||'Could not update your password.');return}
+      AUTH.token='';
+      AUTH.user=null;
+      localStorage.removeItem('ventra.authToken');
+      S.ui.authMode='login';
+      save();
+      location.hash='#auth';
+      render();
+      toast(data.message||'Password updated. You can now log in.');
+    }catch(err){
+      console.error('Password reset error:',err);
+      toast('Could not connect to VENTRA. Please try again.');
+    }
   },
 
   authSubmit:async()=>{
