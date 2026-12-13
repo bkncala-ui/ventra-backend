@@ -258,15 +258,23 @@ router.post('/redeem-access-code', async (req, res) => {
 
     const decoded = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET);
     const code = String(req.body.code || '').trim().toUpperCase();
+    const pin = String(req.body.pin || '').trim();
     const verification = String(req.body.verification || '').trim().toLowerCase();
-    if (!code || verification !== 'vent26') {
-      return res.status(400).json({ message: 'Enter the access code and the additional verification phrase.' });
+    if (!code || !/^\\d{4}$/.test(pin) || verification !== 'vent26') {
+      return res.status(400).json({ message: 'Enter the access code, your 4-digit PIN, and the additional verification phrase.' });
     }
 
     const submittedHash = crypto.createHash('sha256').update('ventra:code:' + code).digest();
     const expectedHash = Buffer.from('4f6ed2b659701a013d6667583b186802449eb3a8fee4d22d9108f955df7742cd', 'hex');
-    if (submittedHash.length !== expectedHash.length || !crypto.timingSafeEqual(submittedHash, expectedHash)) {
-      return res.status(400).json({ message: 'Access code not recognised.' });
+    const submittedPinHash = crypto.createHash('sha256').update('ventra:pin:' + pin).digest();
+    const expectedPinHash = Buffer.from('a8827219369837b63f048ecad1fdce5152e662858b1e85abd059600064da3442', 'hex');
+    if (
+      submittedHash.length !== expectedHash.length ||
+      !crypto.timingSafeEqual(submittedHash, expectedHash) ||
+      submittedPinHash.length !== expectedPinHash.length ||
+      !crypto.timingSafeEqual(submittedPinHash, expectedPinHash)
+    ) {
+      return res.status(400).json({ message: 'Access code or PIN not recognised.' });
     }
 
     const user = await User.findByIdAndUpdate(
