@@ -347,7 +347,7 @@ function shuffle(r,arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){const 
 
 function defaultState(){return{dna:null,ob:{step:0,data:{capital:500,time:'1h',experience:'beginner',goal:GOALS[0],period:'Monthly',deadline:'3 months',hasCustomers:'no',hasSales:'no',age:'none',horizon:'long',resources:['Phone'],brand:['Friendly'],model:MODELS[0],industry:'general'}},roadmap:null,done:{},lessons:{},xp:0,memory:[],experiments:[],revLog:[],
  growth:{profit:{price:250,cost:90,fixed:3500,sales:40,target:10000},team:[],opportunities:[],customers:[],proof:{evidence:'',milestones:''},marketing:{goal:'Get enquiries',offer:'',budget:250,copy:''},review:{wins:'',blockers:'',next:'',saved:''},toolkit:{}},brand:{plan:'free',unlocked:false,used:0,tab:'names',form:{style:'Premium',feeling:'Trust',palettes:[0],font:'modern',types:['combination','wordmark'],symbol:'hex',likes:'',dislikes:'',sloganStyle:'Professional',checkName:''},names:[],favNames:[],slogans:[],favSlogans:[],concepts:[],gen:0,sel:null,saved:[],kit:null,identity:{name:'',slogan:''},assets:[],apparel:{garment:'T-shirt',fabric:'#e9e5df',ink:'#18243b',placement:'center',print:'',size:'M',asset:-1,looks:[]}},
- market:{entry:{interest:0,ready:40,budget:0}},
+ market:{entry:{interest:0,ready:40,budget:0},news:{items:[],fetchedAt:'',query:'',loading:false,error:''}},
  posts:[],likes:{},follows:{},connects:{},convos:{},deals:[],listings:[],interest:{},privacy:{bio:true,businesses:true,skills:true,achievements:true,xp:true,connections:false,services:true,opps:true},profile:{bio:'',site:'',social:'',offers:''},chat:[],customTasks:[],sub:null,payments:[],coachUse:{date:'',n:0},ui:{tab:{},filter:{},open:{}}}}
 let S=(function(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.ob)return Object.assign(defaultState(),v)}catch(e){}return defaultState()})();
 let accountSaveTimer=null;
@@ -1107,6 +1107,20 @@ function openLesson(id){
 }
 
 /* ===== MARKET ===== */
+
+async function refreshMarketNews(){
+ const M=S.market.news||(S.market.news={items:[],fetchedAt:'',query:'',loading:false,error:''});
+ if(M.loading)return;M.loading=true;M.error='';save();render();
+ const d=D(),label=ind(d).label||'small business';
+ const q=(M.query||'').trim()||((d.industry==='fashion'?'fashion clothing retail':label)+' South Africa small business');
+ try{
+  const response=await fetch(API_BASE+'/market/news?q='+encodeURIComponent(q),{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw new Error('News provider unavailable');
+  const data=await response.json();M.items=Array.isArray(data.items)?data.items:[];M.fetchedAt=data.fetchedAt||new Date().toISOString();M.error=M.items.length?'':'No recent articles matched this topic. Try a broader search.';
+ }catch(err){M.error='Live news could not load right now. Check your connection and try again.'}
+ M.loading=false;save();
+ if(curRoute().route==='market'&&tabOf('market','overview')==='news')render();
+}
 function vMarket(){
   const d=D(),I=ind(d);const t=tabOf('market','overview');
   const feed=I.feed.map(f=>[f[0],f[1],f[2]]).concat([['Competitor development',I.comps[0][0]+': '+I.comps[0][1],'Know where larger competitors are strong and where they are not.'],['Market decline',I.declining[0]+' is losing ground.','Avoid building around a shrinking segment.'],['Funding news','Early-stage funders prefer evidence of paying customers.','Show real sales, even small ones, when you approach funders.']]);
@@ -1117,13 +1131,26 @@ function vMarket(){
   <div class="card"><h3>Consumer interests</h3><div class="chips">${I.interests.map(x=>`<span class="tag acc">${esc(x)}</span>`).join('')}</div><h3 style="margin-top:14px">Growing segments</h3><div class="chips">${I.growing.map(x=>`<span class="tag good">${esc(x)}</span>`).join('')}</div><h3 style="margin-top:14px">Declining segments</h3><div class="chips">${I.declining.map(x=>`<span class="tag bad">${esc(x)}</span>`).join('')}</div></div>
   <div class="card" style="grid-column:1/-1"><h3>Opportunities for you</h3>${I.opps.map(o=>`<div class="task"><span class="tag warn">Idea</span><span>${esc(o)}</span></div>`).join('')}</div></div>`;
   if(t==='feed')body=`<div class="stack">${feed.map(f=>`<div class="card"><div class="row between"><span class="tag">${esc(f[0])}</span></div><h3 style="margin-top:6px">${esc(f[1])}</h3><p class="small" style="margin-top:6px"><b>Why this matters to you.</b> ${esc(whyMatters(f))}</p></div>`).join('')}</div>`;
+
+  if(t==='news'){
+    const M=S.market.news||(S.market.news={items:[],fetchedAt:'',query:'',loading:false,error:''});
+    if(!M.loading&&(!M.fetchedAt||Date.now()-Date.parse(M.fetchedAt)>15*60*1000))setTimeout(refreshMarketNews,0);
+    const cards=M.items.map(x=>'<article class="card"><div class="row between"><span class="tag acc">'+esc(x.source||'News')+'</span><span class="small muted">'+esc(x.published?new Date(x.published).toLocaleString():'')+'</span></div><h3 style="margin-top:7px"><a href="'+esc(x.link)+'" target="_blank" rel="noopener noreferrer">'+esc(x.title)+'</a></h3>'+(x.summary?'<p class="small muted" style="margin-top:6px">'+esc(x.summary)+'</p>':'')+'<p class="small" style="margin-top:8px">Open the original article to review its details.</p></article>').join('');
+    body='<div class="card"><div class="row between"><div><h3>Live market news</h3><p class="small muted">Current articles from Google News, matched to your search.</p></div><button class="btn sm" data-act="refreshMarketNews" '+(M.loading?'disabled':'')+'>'+(M.loading?'Loading…':'Refresh')+'</button></div>'+
+    '<label class="f" style="margin-top:10px">Topic or market<input class="input" id="market-news-query" data-bind="market.news.query" maxlength="120" placeholder="'+esc((d.industry==='fashion'?'Fashion and clothing retail South Africa':label+' South Africa'))+'" value="'+esc(M.query||'')+'"></label>'+
+    '<div class="small muted" style="margin:6px 0 12px">'+(M.fetchedAt?'Last updated '+esc(new Date(M.fetchedAt).toLocaleString()):'Fetching the latest headlines…')+'</div>'+
+    (M.loading&&!M.items.length?'<div class="card flat"><p class="muted">Loading recent news…</p></div>':'')+
+    (M.error?'<div class="card flat"><p class="muted">'+esc(M.error)+'</p></div>':'')+
+    (cards||(!M.loading&&!M.error?'<div class="card flat"><p class="muted">No articles to show. Try a broader topic.</p></div>':''))+
+    '<p class="disc" style="margin-top:10px">VENTRA displays headlines and summaries from the source; articles open at their publisher. Verify details with the publisher.</p></div>';
+  }
   if(t==='entry'&&!isPaid())body=`<div class="card lift" style="max-width:560px"><h3>Market Entry Advisor is a premium feature</h3><p class="small muted" style="margin:6px 0 12px">Check your demand evidence, readiness, competition, seasonality and resources before you launch.</p>${btn('go','premium','See premium plans','primary')}</div>`;
   else if(t==='entry'){const a=entryAnalysis(),e=S.market.entry;body=`<div class="split" style="align-items:start"><div class="card"><h3>When should I enter the market?</h3><div class="stack"><label class="f">Potential customers who confirmed interest (out of 20)<input class="input" id="market-entry-interest" type="number" min="0" max="500" data-bind="market.entry.interest" data-num="1" data-rerender="1" value="${e.interest}"></label>
   <label class="f">Product readiness: <span id="rd-out" class="mono">${e.ready}%</span><input type="range" id="market-entry-ready" min="0" max="100" data-bind="market.entry.ready" data-num="1" data-rerender="1" data-out="rd-out" value="${e.ready}"></label>
   <label class="f">Expected cost of a first launch (R)<input class="input" id="market-entry-budget" type="number" data-bind="market.entry.budget" data-num="1" data-rerender="1" value="${e.budget||''}" placeholder="600"></label></div>
   ${a.factors.map(f=>`<div class="hbar" style="grid-template-columns:130px minmax(0,1fr) 44px"><span class="small">${f[0]}</span>${bar(f[1])}<span class="mono small">${f[1]}%</span></div><div class="small muted" style="margin:-2px 0 4px 140px">${esc(f[2])}</div>`).join('')}</div>
   <div class="stack"><div class="card lift"><span class="eyebrow">Assessment</span><div class="kpi" style="margin:6px 0"><b>${a.total}%</b><span>Combined readiness signal</span></div><p>${esc(a.verdict)}</p></div><p class="disc">This is a guide built from the numbers you entered and sample market data. It cannot guarantee a successful launch.</p></div></div>`}
-  return`${head('Your market',`Insights for ${esc(I.label.toLowerCase())}.`)}${coachBar('market')}<p class="demo" style="margin-bottom:12px">Illustrative sample intelligence for this prototype. A live version would connect to news and market data sources.</p>${tabs('market',[['overview','Market research'],['feed','Your market feed'],['entry','Market entry advisor']],t)}${body}`;
+  return`${head('Your market',`Insights for ${esc(I.label.toLowerCase())}.`)}${coachBar('market')}<p class="demo" style="margin-bottom:12px">Market research includes illustrative estimates. Use the Live news tab for current articles.</p>${tabs('market',[['overview','Market research'],['feed','Market feed'],['news','Live news'],['entry','Market entry advisor']],t)}${body}`;
 }
 /* ===== BRAND STUDIO ===== */
 function logoBox(c,opts={}){const wm=!entitled('export')&&!opts.nowm;return`<div class="logo-box">${logoSVG(c,opts)}${wm?'<div class="wm">PREVIEW</div>':''}</div>`}
@@ -2022,6 +2049,7 @@ const ACT={
  histClearYes:()=>{MH=[];MS.met=true;persistMentor('hist');closeModal();render();toast('Conversation cleared')},
  allDeleteAsk:()=>openModal(`<div class="stack"><h3>Delete everything?</h3><p>This removes your conversation, all memories and your mentor settings from this device${UID?' and from your private synced record':''}. Zuri will introduce itself again.</p><div class="row">${btn('allDeleteYes','','Delete everything','primary')}${btn('closeModal','','Cancel')}</div></div>`),
  allDeleteYes:async()=>{MH=[];MM=[];MS={met:false,remember:true,useAI:true,memAt:0,histAt:0};[MK.hist,MK.mem,MK.set].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});if(DBH&&UID){try{await DBH.doc(pdoc('mentor_memory')).delete();await DBH.doc(pdoc('mentor_history')).delete()}catch(e){}}closeModal();render();toast('Everything deleted')},
+ refreshMarketNews:()=>refreshMarketNews(),
  /* brand */
  bset:a=>{const i=a.indexOf('|');S.brand.form[a.slice(0,i)]=a.slice(i+1);save();render()},
  bpal:a=>{const i=+a,p=S.brand.form.palettes;S.brand.form.palettes=p.includes(i)?p.filter(x=>x!==i):p.concat(i);save();render()},
