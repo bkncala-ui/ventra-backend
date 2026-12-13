@@ -81,6 +81,11 @@ const userSchema = new mongoose.Schema(
       default: {},
     },
 
+    founderAccess: {
+      type: Boolean,
+      default: false,
+    },
+
     // Subscription information
     isSubscribed: {
       type: Boolean,
