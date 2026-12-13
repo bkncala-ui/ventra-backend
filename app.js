@@ -346,7 +346,7 @@ function pick(r,arr){return arr[Math.floor(r()*arr.length)]}
 function shuffle(r,arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
 function defaultState(){return{dna:null,ob:{step:0,data:{capital:500,time:'1h',experience:'beginner',goal:GOALS[0],period:'Monthly',deadline:'3 months',hasCustomers:'no',hasSales:'no',age:'none',horizon:'long',resources:['Phone'],brand:['Friendly'],model:MODELS[0],industry:'general'}},roadmap:null,done:{},lessons:{},xp:0,memory:[],experiments:[],revLog:[],
- growth:{profit:{price:250,cost:90,fixed:3500,sales:40,target:10000},team:[],opportunities:[],customers:[],proof:{evidence:'',milestones:''},marketing:{goal:'Get enquiries',offer:'',budget:250,copy:''},review:{wins:'',blockers:'',next:'',saved:''},toolkit:{}},brand:{plan:'free',unlocked:false,used:0,tab:'names',form:{style:'Premium',feeling:'Trust',palettes:[0],font:'modern',types:['combination','wordmark'],symbol:'hex',likes:'',dislikes:'',sloganStyle:'Professional',checkName:''},names:[],favNames:[],slogans:[],favSlogans:[],concepts:[],gen:0,sel:null,saved:[],kit:null},
+ growth:{profit:{price:250,cost:90,fixed:3500,sales:40,target:10000},team:[],opportunities:[],customers:[],proof:{evidence:'',milestones:''},marketing:{goal:'Get enquiries',offer:'',budget:250,copy:''},review:{wins:'',blockers:'',next:'',saved:''},toolkit:{}},brand:{plan:'free',unlocked:false,used:0,tab:'names',form:{style:'Premium',feeling:'Trust',palettes:[0],font:'modern',types:['combination','wordmark'],symbol:'hex',likes:'',dislikes:'',sloganStyle:'Professional',checkName:''},names:[],favNames:[],slogans:[],favSlogans:[],concepts:[],gen:0,sel:null,saved:[],kit:null,identity:{name:'',slogan:''},assets:[],apparel:{garment:'T-shirt',fabric:'#e9e5df',ink:'#18243b',placement:'center',print:'',size:'M',asset:-1,looks:[]}},
  market:{entry:{interest:0,ready:40,budget:0}},
  posts:[],likes:{},follows:{},connects:{},convos:{},deals:[],listings:[],interest:{},privacy:{bio:true,businesses:true,skills:true,achievements:true,xp:true,connections:false,services:true,opps:true},profile:{bio:'',site:'',social:'',offers:''},chat:[],customTasks:[],sub:null,payments:[],coachUse:{date:'',n:0},ui:{tab:{},filter:{},open:{}}}}
 let S=(function(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.ob)return Object.assign(defaultState(),v)}catch(e){}return defaultState()})();
@@ -750,11 +750,11 @@ function logoSVG(c,opts={}){
 }
 function genConcepts(){
   const d=D(),f=S.brand.form;const r=rng(brandSeed('l'));
-  const name=S.brand.favNames[0]||d.name;const pal=f.palettes.length?f.palettes:[0];
+  const name=S.brand.identity.name||S.brand.favNames[0]||d.name;const pal=f.palettes.length?f.palettes:[0];
   const types=f.types.length?f.types:['combination'];const out=[];
   for(let i=0;i<6;i++){
     const p=PALETTES[pal[i%pal.length]][1];const shape=i===0?f.symbol:pick(r,SHAPES);
-    out.push({id:'c'+S.brand.gen+'_'+i,type:types[i%types.length],shape,font:i<3?f.font:pick(r,Object.keys(FONTS)),colors:p.slice(),text:name,tag:S.brand.favSlogans[0]||''});
+    out.push({id:'c'+S.brand.gen+'_'+i,type:types[i%types.length],shape,font:i<3?f.font:pick(r,Object.keys(FONTS)),colors:p.slice(),text:name,tag:S.brand.identity.slogan||S.brand.favSlogans[0]||''});
   }
   return out;
 }
@@ -1127,6 +1127,49 @@ function vMarket(){
 }
 /* ===== BRAND STUDIO ===== */
 function logoBox(c,opts={}){const wm=!entitled('export')&&!opts.nowm;return`<div class="logo-box">${logoSVG(c,opts)}${wm?'<div class="wm">PREVIEW</div>':''}</div>`}
+
+function vApparel(){
+ const B=S.brand,A=B.apparel||{},assets=B.assets||[],asset=assets[+A.asset];
+ const garment=A.garment||'T-shirt',shirt=garment==='Hoodie'
+  ?'<path d="M91 76 119 57l35 18 28 49-26 13-14-22v107H58V115l-14 22-26-13 28-49 35-18 10 18z" />'
+  :garment==='Sweatshirt'
+  ?'<path d="M91 76 119 57l35 18 28 49-26 13-14-22v107H58V115l-14 22-26-13 28-49 35-18 10 18z" />'
+  :'<path d="M91 76 119 57l35 18 28 49-26 13-14-22v107H58V115l-14 22-26-13 28-49 35-18 10 18z" />';
+ const logo=asset&&A.asset>=0?'<image href="'+asset.data+'" x="80" y="'+(A.placement==='left'?103:A.placement==='back'?95:110)+'" width="78" height="78" preserveAspectRatio="xMidYMid meet"/>':'<text x="'+(A.placement==='left'?97:119)+'" y="'+(A.placement==='back'?135:145)+'" text-anchor="middle" font-size="12" font-weight="700" fill="'+esc(A.ink||'#18243b')+'">'+esc(A.print||B.identity.name||D().name||'YOUR BRAND')+'</text>';
+ return `<div class="grid g2" style="align-items:start">
+  <div class="card"><h3>Design your clothing</h3><p class="small muted">Try your branding on a simple product mockup. Choose an item, fabric color, print placement, and image.</p>
+   <div class="grid g2"><label class="f">Garment<select class="input" data-bind="brand.apparel.garment"><option ${garment==='T-shirt'?'selected':''}>T-shirt</option><option ${garment==='Hoodie'?'selected':''}>Hoodie</option><option ${garment==='Sweatshirt'?'selected':''}>Sweatshirt</option></select></label><label class="f">Size<select class="input" data-bind="brand.apparel.size">${['XS','S','M','L','XL','XXL'].map(x=>'<option '+(A.size===x?'selected':'')+'>'+x+'</option>').join('')}</select></label>
+   <label class="f">Fabric color<input class="input" type="color" data-bind="brand.apparel.fabric" value="${esc(A.fabric||'#e9e5df')}"></label><label class="f">Print color<input class="input" type="color" data-bind="brand.apparel.ink" value="${esc(A.ink||'#18243b')}"></label>
+   <label class="f">Print text<input class="input" data-bind="brand.apparel.print" maxlength="28" placeholder="Brand name or short text" value="${esc(A.print||B.identity.name||'')}"></label><label class="f">Placement<select class="input" data-bind="brand.apparel.placement">${[['center','Front center'],['left','Left chest'],['back','Back']].map(([v,l])=>'<option value="'+v+'" '+(A.placement===v?'selected':'')+'>'+l+'</option>').join('')}</select></label></div>
+   <div style="margin-top:12px"><label class="f">Add a reference or artwork image <input class="input" type="file" accept="image/*" data-brand-image></label><p class="small muted">Images are resized before saving. Choose a saved image below to place it on the garment.</p></div>
+   <div class="row">${btn('saveLook','','Save this design','primary')}${btn('brandAskAI','','Ask Zuri for design ideas','sm')}</div>
+  </div>
+  <div class="card" style="text-align:center"><h3>${esc(garment)} preview · size ${esc(A.size||'M')}</h3>
+   <svg viewBox="0 0 240 250" role="img" aria-label="Clothing mockup" style="width:min(100%,340px);height:auto;margin:8px auto;filter:drop-shadow(0 12px 16px #0002)">
+    <path d="M119 42c-14 0-21 10-28 18L47 79 19 128l26 13 14-22v98h120v-98l14 22 26-13-28-49-44-19c-7-8-14-18-28-18z" fill="${esc(A.fabric||'#e9e5df')}" stroke="#0002" stroke-width="2"/>
+    <path d="M91 61c4 17 15 24 28 24s24-7 28-24" fill="none" stroke="#0002" stroke-width="3"/>
+    ${A.placement==='back'?'<text x="119" y="107" text-anchor="middle" font-size="9" fill="#666">BACK VIEW</text>':''}${logo}
+   </svg>
+   <div class="small muted">${esc(A.placement==='left'?'Left chest':A.placement==='back'?'Back':'Front center')} placement</div>
+  </div>
+  <div class="card" style="grid-column:1/-1"><h3>Reference images</h3>${assets.length?'<div class="grid g3">'+assets.map((x,i)=>'<button type="button" class="card" data-act="useBrandAsset" data-arg="'+i+'" style="padding:8px;cursor:pointer;border-color:'+((+A.asset===i)?'var(--accent)':'var(--line)')+'"><img src="'+x.data+'" alt="'+esc(x.name)+'" style="width:100%;height:150px;object-fit:contain"><div class="small">'+esc(x.name)+'</div><div class="small muted">'+(+A.asset===i?'Placed on mockup':'Use on mockup')+'</div></button>').join('')+'</div>':'<p class="small muted">Upload a logo reference, sketch, graphic, or clothing inspiration image to start.</p>'}</div>
+  <div class="card" style="grid-column:1/-1"><h3>Saved clothing designs</h3>${(A.looks||[]).length?'<div class="grid g3">'+A.looks.map((x,i)=>'<div class="card"><b>'+esc(x.garment)+' · '+esc(x.size)+'</b><p class="small">'+esc(x.print||'Custom graphic')+'</p><div class="row">'+btn('loadBrandLook',String(i),'Load','sm')+btn('deleteBrandLook',String(i),'Delete','sm')+'</div></div>').join('')+'</div>':'<p class="small muted">Save a mockup to keep your clothing designs here.</p>'}</div>
+ </div>`;
+}
+function vManualBrand(){
+ const B=S.brand;
+ return `<div class="grid g2" style="align-items:start">
+ <div class="card"><h3>Draw a logo by hand</h3><p class="small muted">Sketch freely, then save the drawing as a reference image for your brand and clothing mockups.</p>
+ <canvas id="brand-draw" width="560" height="360" style="display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:12px;touch-action:none;cursor:crosshair"></canvas>
+ <div class="row" style="margin-top:10px"><label class="small">Ink <input type="color" id="draw-color" value="#18243b"></label><button class="btn sm" data-act="clearBrandDrawing">Clear</button><button class="btn primary sm" data-act="saveBrandDrawing">Save drawing</button></div></div>
+ <div class="card"><h3>Ask AI for help</h3><p class="small muted">Ask Zuri for name, slogan, logo direction, or clothing design ideas using your business details and style.</p>
+ <label class="f">What should Zuri help with?<textarea class="input" id="brand-ai-prompt" rows="5" maxlength="500" placeholder="Example: Give me three logo directions for a bold streetwear brand using black and cream."></textarea></label>
+ <div class="row" style="margin-top:8px">${btn('brandAskAI','','Ask Zuri','primary')}${btn('brandAskAI','clothing','Ask for clothing ideas','sm')}</div>
+ <p class="small muted" style="margin-top:8px">Zuri opens in the Coach section. If AI replies are enabled in your settings, it can use your saved business details.</p></div>
+ <div class="card" style="grid-column:1/-1"><h3>Your uploaded references and sketches</h3><label class="f">Upload images <input class="input" type="file" accept="image/*" multiple data-brand-image></label>
+ ${(B.assets||[]).length?'<div class="grid g3" style="margin-top:10px">'+B.assets.map((x,i)=>'<div class="card" style="padding:8px"><img src="'+x.data+'" alt="'+esc(x.name)+'" style="width:100%;height:170px;object-fit:contain"><div class="small">'+esc(x.name)+'</div><button class="btn sm" data-act="deleteBrandAsset" data-arg="'+i+'">Remove</button></div>').join('')+'</div>':'<p class="small muted">No images uploaded yet.</p>'}</div>
+ </div>`;
+}
 function vBrand(){
   const B=S.brand,f=B.form,d=D(),t=tabOf('brand','brief');const left=gensLeft();const P=PLANS[B.plan];
   const usage=`<div class="card flat row between" style="margin-bottom:14px"><div><b>${P.n} plan</b> <span class="muted small">· ${left===Infinity?'Unlimited generations':left+' of '+P.gens+' generations left'}</span></div><div class="row">${B.unlocked&&B.plan==='free'?'<span class="tag good">Kit unlocked</span>':''}${btn('pricing','','Plans','sm')}</div></div>`;
@@ -1140,6 +1183,17 @@ function vBrand(){
     <div class="grid g2"><label class="f">Competitors you like${inp('brand.form.likes','e.g. Nike, local brand')}</label><label class="f">Competitors you dislike${inp('brand.form.dislikes','')}</label></div>
     <div class="row">${btn('bgo','names','Generate names','primary')}${btn('bgo','logos','Generate logos')}</div></div></div>`;
   }
+
+  if(t==='identity'){
+    const I=B.identity||(B.identity={name:'',slogan:''});
+    body=`<div class="grid g2" style="align-items:start"><div class="card"><h3>Your brand name and slogan</h3><p class="small muted">Type your own name and slogan. Save them to use across logo concepts, clothing designs, and your brand kit.</p>
+    <label class="f">Brand name<input class="input" data-bind="brand.identity.name" maxlength="50" placeholder="Type your brand name" value="${esc(I.name||'')}"></label>
+    <label class="f">Slogan<input class="input" data-bind="brand.identity.slogan" maxlength="90" placeholder="Type your slogan" value="${esc(I.slogan||'')}"></label>
+    <div class="row" style="margin-top:10px">${btn('saveBrandIdentity','','Save name & slogan','primary')}${btn('applyBrandIdentity','','Apply to logo concepts','sm')}</div></div>
+    <div class="card"><h3>Make a logo with the editor</h3><p class="small muted">Pick a logo type, symbol, palette and font, then adjust every detail in the Logos tab.</p>${btn('genLogos','','Create editable logo concepts','primary')}${btn('tab','brand|manual','Draw one yourself','sm')}</div></div>`;
+  }
+  if(t==='apparel')body=vApparel();
+  if(t==='manual')body=vManualBrand();
   if(t==='names'){
     body=`<div class="row between" style="margin-bottom:12px"><h3>Business names</h3>${btn('genNames','','Generate names','primary')}</div>${B.names.length?`<div class="grid g2">${B.names.map(n=>{const fav=B.favNames.includes(n.name);return`<div class="card"><div class="row between"><h2>${esc(n.name)}</h2>${btn('favName',n.name,fav?'★ Saved':'☆ Save','sm')}</div><dl class="kv" style="margin-top:8px"><dt>Meaning</dt><dd>${esc(n.meaning)}</dd><dt>Brand reasoning</dt><dd>${esc(n.reason)}</dd><dt>Positioning</dt><dd>${esc(n.pos)}</dd></dl></div>`}).join('')}</div>`:`<div class="card flat"><p class="muted">No names yet. Generate a set from your brief.</p></div>`}`;
   }
@@ -1174,7 +1228,7 @@ function vBrand(){
     }
     body=`<div class="card"><h3>Name availability</h3><div class="row"><input class="input" style="flex:1;min-width:180px" id="brand-form-checkName" data-bind="brand.form.checkName" placeholder="Business name" value="${esc(f.checkName||B.favNames[0]||d.name)}"><button class="btn primary" data-act="checkName">Check</button></div></div>${res}`;
   }
-  return`${head('Brand Studio','Names, slogans, logos and a brand kit, built from your business.')}${coachBar('brand')}${usage}${tabs('brand',[['brief','Brief'],['names','Names'],['slogans','Slogans'],['logos','Logos'],['kit','Brand kit'],['check','Availability']],t)}${body}`;
+  return`${head('Brand Studio','Names, slogans, logos and a brand kit, built from your business.')}${coachBar('brand')}${usage}${tabs('brand',[['brief','Brief'],['identity','Name & slogan'],['names','Names'],['slogans','Slogans'],['logos','Logos'],['apparel','Clothing Lab'],['manual','Draw & ask AI'],['kit','Brand kit'],['check','Availability']],t)}${body}`;
 }
 function lev(a,b){const m=[];for(let i=0;i<=a.length;i++){m[i]=[i]}for(let j=0;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]}
 function openPricing(msg){S.ui.premMsg=msg||'';closeModal();go('premium')}
@@ -1983,6 +2037,17 @@ const ACT={
  saveLogo:()=>{const c=S.brand.concepts[S.brand.sel];if(!c)return;S.brand.saved.unshift(JSON.parse(JSON.stringify(c)));S.brand.saved=S.brand.saved.slice(0,12);if(S.brand.saved.length===1){remember('Brand direction',c.text+' · '+cap(c.type)+' logo, '+FONTS[c.font][1]);addXP(25)}save();render();toast('Saved to your business workspace')},
  exportLogo:a=>{const c=S.brand.concepts[S.brand.sel];if(!c)return;if(!entitled('export')){openPricing('Export needs a plan or a one-time unlock.');return}const svg=logoSVG(c);if(a==='svg')copyText(svg,'SVG copied');else if(a==='code')openModal(`<div class="stack"><h3>SVG code</h3><textarea class="input mono" style="min-height:240px" readonly>${esc(svg)}</textarea>${btn('closeModal','','Close')}</div>`);else copyPNG(svg)},
  variants:()=>{if(!entitled('adv')){openPricing('Logo variants are on Pro and Scale.');return}const c=S.brand.concepts[S.brand.sel];if(!c)return;openModal(`<div class="stack"><h3>Logo variants</h3><div class="grid g2"><div>${logoBox(c,{mono:true,nowm:true})}<p class="small muted">Mono</p></div><div>${logoBox(c,{inverse:true,nowm:true})}<p class="small muted">Inverse</p></div></div>${btn('closeModal','','Close')}</div>`)},
+
+ saveBrandIdentity:()=>{const I=S.brand.identity||(S.brand.identity={});I.name=(I.name||'').trim();I.slogan=(I.slogan||'').trim();save();render();toast('Brand name and slogan saved')},
+ applyBrandIdentity:()=>{const I=S.brand.identity||{};const name=I.name.trim(),slogan=I.slogan.trim();if(!name){toast('Type your brand name first');return}S.brand.concepts.forEach(c=>{c.text=name;c.tag=slogan});S.brand.saved.forEach(c=>{c.text=name;c.tag=slogan});S.brand.kit=null;save();render();toast('Applied to your logos')},
+ saveBrandLook:()=>{const A=S.brand.apparel||{};A.looks=A.looks||[];A.looks.unshift({garment:A.garment||'T-shirt',fabric:A.fabric||'#e9e5df',ink:A.ink||'#18243b',placement:A.placement||'center',print:A.print||S.brand.identity.name||D().name,size:A.size||'M',asset:A.asset});A.looks=A.looks.slice(0,12);save();render();toast('Clothing design saved')},
+ loadBrandLook:a=>{const A=S.brand.apparel,L=A.looks[+a];if(!L)return;Object.assign(A,L);save();render()},
+ deleteBrandLook:a=>{S.brand.apparel.looks.splice(+a,1);save();render()},
+ useBrandAsset:a=>{S.brand.apparel.asset=+a;S.brand.apparel.print='';save();render()},
+ deleteBrandAsset:a=>{S.brand.assets.splice(+a,1);if(S.brand.apparel.asset>=S.brand.assets.length)S.brand.apparel.asset=-1;save();render()},
+ saveBrandDrawing:()=>{const c=document.getElementById('brand-draw');if(!c)return;const data=c.toDataURL('image/png');S.brand.assets=S.brand.assets||[];if(S.brand.assets.length>=6){toast('Remove an image before adding another');return}S.brand.assets.unshift({name:'Hand-drawn logo '+new Date().toLocaleDateString(),data});S.brand.apparel.asset=0;save();render();toast('Drawing saved to your references')},
+ clearBrandDrawing:()=>{const c=document.getElementById('brand-draw');if(c){const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height)}},
+ brandAskAI:a=>{const field=document.getElementById('brand-ai-prompt');const prompt=(field&&field.value.trim())|| (a==='clothing'?'Suggest three original clothing designs and print placements for my brand.':'Help me create a logo direction, brand name or slogan.');const I=S.brand.identity||{},f=S.brand.form||{};const full='I am working in VENTRA Brand Studio. My business is '+(D().name||'a new business')+'. Brand name: '+(I.name||D().name||'not chosen yet')+'. Slogan: '+(I.slogan||'not chosen yet')+'. Style: '+(f.style||'not chosen yet')+'. Preferred colors: '+(f.palettes||[]).map(i=>PALETTES[i]?.[0]).filter(Boolean).join(', ')+'. Please help with: '+prompt+' Give practical, original ideas I can implement in the Brand Studio logo editor or Clothing Lab.';askCoach(full)},
  downloadBrandKit:()=>downloadBrandKit(),
  saveKit:()=>{if(!entitled('kit')){openPricing();return}S.brand.kit=makeKit();const k=S.brand.kit;remember('Brand direction',k.logo.text+' brand kit saved');S.done.brandKit=S.done.brandKit||iso(today());if(!S.brand.saved.length)S.brand.saved.push(k.logo);addXP(40);save();render();toast('Brand kit saved to your workspace (+40 XP)')},
  unlock:()=>openCheckout('kit'),
@@ -2023,7 +2088,12 @@ document.addEventListener('input',e=>{
   if(el.dataset.out){const o=document.getElementById(el.dataset.out);if(o)o.textContent=v+'%'}
   save();if(el.dataset.live==='render')render();
 });
-document.addEventListener('change',e=>{const el=e.target;if(el.dataset.rerender!=null&&el.dataset.bind)render()});
+document.addEventListener('change',e=>{const el=e.target;if(el.matches('[data-brand-image]')){const files=Array.from(el.files||[]).slice(0,6);if(!files.length)return;const read=async file=>{if(!file.type.startsWith('image/'))return null;return await new Promise(resolve=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const canvas=document.createElement('canvas'),scale=Math.min(1,720/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);resolve({name:file.name.slice(0,80),data:canvas.toDataURL('image/jpeg',.72)})};img.onerror=()=>{URL.revokeObjectURL(url);resolve(null)};img.src=url})};Promise.all(files.map(read)).then(items=>{S.brand.assets=S.brand.assets||[];for(const item of items.filter(Boolean)){if(S.brand.assets.length>=6)break;S.brand.assets.push(item)}if(S.brand.apparel.asset<0&&S.brand.assets.length)S.brand.apparel.asset=0;save();render();toast('Reference image saved')});return;}if(el.dataset.rerender!=null&&el.dataset.bind)render()});
+let brandDrawPoint=null;
+document.addEventListener('pointerdown',e=>{const c=e.target.closest('#brand-draw');if(!c)return;brandDrawPoint=c;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*c.width/r.width,y=(e.clientY-r.top)*c.height/r.height,ctx=c.getContext('2d');ctx.strokeStyle=(document.getElementById('draw-color')||{}).value||'#18243b';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+0.1,y+0.1);ctx.stroke();c.setPointerCapture(e.pointerId)});
+document.addEventListener('pointermove',e=>{if(!brandDrawPoint)return;const c=brandDrawPoint,r=c.getBoundingClientRect(),ctx=c.getContext('2d');ctx.strokeStyle=(document.getElementById('draw-color')||{}).value||'#18243b';ctx.lineWidth=7;ctx.lineCap='round';ctx.lineTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);ctx.stroke()});
+document.addEventListener('pointerup',()=>brandDrawPoint=null);
+document.addEventListener('pointercancel',()=>brandDrawPoint=null);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='mentor-in')ACT.mentorSendBtn();if(e.key==='Enter'&&e.target.id==='code-in')ACT.submitCode();if(e.key==='Enter'&&e.target.id==='pin-in')pinSubmit();if(e.key==='Enter'&&e.target.id==='verify-code-in')completeCodeVerification();if(e.key==='Enter'&&e.target.id==='dm-in'){const b=document.querySelector('[data-act="dmSend"]');if(b)b.click()}if(e.key==='Escape')closeModal()});
 window.addEventListener('hashchange',()=>{ACT.closeNav();render()});
 try{const t=localStorage.getItem('ventra.theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}
