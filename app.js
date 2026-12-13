@@ -279,6 +279,7 @@ async function loadAccount(){
       await saveAccountData();
     }
 
+    if(AUTH.user?.founderAccess){S.brand.plan='vip';S.brand.used=0;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
     AUTH.ready=true;
     return AUTH.user;
   }catch(err){
@@ -1247,7 +1248,7 @@ const H_FREE='4f6ed2b659701a013d6667583b186802449eb3a8fee4d22d9108f955df7742cd';
 const H_OWN='4bb0c35aa7d3f6f5d7ed43e5bd7093cf74b80720a0493d76b2723db546a39a73';
 const H_PIN='a8827219369837b63f048ecad1fdce5152e662858b1e85abd059600064da3442';
 let DBH=null,UID=null,USR=null;
-const MEM={pinPurpose:'owner',ownerUnlocked:false,payout:null,payoutLoaded:false,pinFails:0,lockUntil:0};
+const MEM={pinPurpose:'owner',pendingAccessCode:'',pendingAccessPin:'',ownerUnlocked:false,payout:null,payoutLoaded:false,pinFails:0,lockUntil:0};
 const isPaid=()=>S.brand.plan!=='free';
 const isVip=()=>S.brand.plan==='vip';
 async function sha(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
@@ -1266,7 +1267,7 @@ function activateVip(){S.brand.plan='vip';S.brand.used=0;save();render()}
 async function tryCode(raw){
   const c=String(raw||'').trim().toUpperCase();if(c.length<4||c.length>12)return false;
   const h=await sha('ventra:code:'+c);if(!h)return false;
-  if(h===H_FREE){await redeemFree();return true}
+  if(h===H_FREE){MEM.pendingAccessCode=c;await redeemFree();return true}
   if(h===H_OWN){await ownerStart();return true}
   return false;
 }
@@ -1276,13 +1277,28 @@ function openPin(purpose){
   setTimeout(()=>{const e=$('#pin-in');if(e)e.focus()},50);
 }
 async function redeemFree(){
+  if(!AUTH.token||!AUTH.user){toast('Sign in to redeem your access code.');return}
   if(Date.now()<MEM.lockUntil){toast('Too many attempts. Try again in a minute.');return}
   openPin('vip');
 }
+function openAccessVerification(){
+  openModal(`<div class="stack"><h2>One more check</h2><p class="muted small">Type <b>vent26</b> to verify this access request.</p><input class="input" id="verify-code-in" type="password" autocomplete="off" placeholder="Verification phrase" style="max-width:240px"><p class="small" id="verify-code-err" style="color:var(--bad);min-height:1.2em" role="alert"></p><div class="row"><button class="btn primary" data-act="completeCodeVerification">Verify</button><button class="btn" data-act="closeModal">Cancel</button></div></div>`);
+  setTimeout(()=>{const e=$('#verify-code-in');if(e)e.focus()},50);
+}
+async function completeCodeVerification(){
+  const el=$('#verify-code-in'),err=$('#verify-code-err');if(!el)return;
+  if(el.value.trim().toLowerCase()!=='vent26'){if(err)err.textContent='That verification phrase does not match.';el.value='';return}
+  if(!AUTH.token||!MEM.pendingAccessCode||!MEM.pendingAccessPin){if(err)err.textContent='Sign in again, then retry.';return}
+  try{
+    const res=await fetch(`${API_BASE}/auth/redeem-access-code`,{method:'POST',headers:authHeaders(),body:JSON.stringify({code:MEM.pendingAccessCode,pin:MEM.pendingAccessPin,verification:el.value.trim()})});
+    const data=await res.json();
+    if(!res.ok){if(err)err.textContent=data.message||'Could not verify access.';return}
+    MEM.pendingAccessCode='';MEM.pendingAccessPin='';if(AUTH.user)AUTH.user.founderAccess=true;closeModal();activateVip();toast('Founder access unlocked');
+  }catch(e){if(err)err.textContent='Could not reach VENTRA. Please try again.'}
+}
 async function grantVip(){
-  activateVip();
-  if(DBH&&UID){try{await DBH.doc('data/users/'+UID+'/access').set({vip:true,at:new Date().toISOString()})}catch(e){}}
-  toast('Founder access unlocked: every feature, free');
+  if(!AUTH.token||!MEM.pendingAccessCode||!MEM.pendingAccessPin){toast('Sign in to redeem your access code.');return}
+  openAccessVerification();
 }
 async function ownerStart(){
   const owner=USR?await USR.isOwner():false;
@@ -1297,7 +1313,7 @@ async function pinSubmit(){
   const h=await sha('ventra:pin:'+v);
   if(h!==H_PIN){MEM.pinFails++;el.value='';if(MEM.pinFails>=5){MEM.pinFails=0;MEM.lockUntil=Date.now()+60000;closeModal();toast('Locked for 60 seconds');return}say('Incorrect PIN. '+(5-MEM.pinFails)+' attempts left.');return}
   MEM.pinFails=0;
-  if(MEM.pinPurpose==='vip'){closeModal();await grantVip();return}
+  if(MEM.pinPurpose==='vip'){MEM.pendingAccessPin=v;await grantVip();return}
   try{
     const ref=DBH.doc('ownerclaim/main');const cur=await ref.get();
     if(cur.exists&&cur.data()&&cur.data().uid&&cur.data().uid!==UID){say('Owner access has already been claimed by another account.');return}
@@ -1921,6 +1937,7 @@ const ACT={
  pricing:()=>openPricing(),checkout:a=>openCheckout(a),pay:a=>pay(a),cycle:a=>{S.ui.cycle=a;save();render()},
  cancelSub:()=>{if(!isVip()){S.brand.plan='free';S.brand.used=0}if(S.sub)S.sub.plan='';save();render();toast('Subscription cancelled')},removeCard:()=>{S.sub=null;save();render()},
  submitCode:async()=>{const el=$('#code-in');const v=el&&el.value;if(!v)return;el.value='';if(!(await tryCode(v)))toast('Code not recognised.')},
+ completeCodeVerification:()=>completeCodeVerification(),
  pinSubmit:()=>pinSubmit(),savePayout:()=>savePayout(),lockOwner:()=>{MEM.ownerUnlocked=false;go('coach')},
  checkName:()=>{const el=$('#brand-form-checkName');S.brand.checked=(el&&el.value||'').trim();S.brand.form.checkName=S.brand.checked;save();render()},
  /* network */
@@ -1955,7 +1972,7 @@ document.addEventListener('input',e=>{
   save();if(el.dataset.live==='render')render();
 });
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset.rerender!=null&&el.dataset.bind)render()});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='mentor-in')ACT.mentorSendBtn();if(e.key==='Enter'&&e.target.id==='code-in')ACT.submitCode();if(e.key==='Enter'&&e.target.id==='pin-in')pinSubmit();if(e.key==='Enter'&&e.target.id==='dm-in'){const b=document.querySelector('[data-act="dmSend"]');if(b)b.click()}if(e.key==='Escape')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='mentor-in')ACT.mentorSendBtn();if(e.key==='Enter'&&e.target.id==='code-in')ACT.submitCode();if(e.key==='Enter'&&e.target.id==='pin-in')pinSubmit();if(e.key==='Enter'&&e.target.id==='verify-code-in')completeCodeVerification();if(e.key==='Enter'&&e.target.id==='dm-in'){const b=document.querySelector('[data-act="dmSend"]');if(b)b.click()}if(e.key==='Escape')closeModal()});
 window.addEventListener('hashchange',()=>{ACT.closeNav();render()});
 try{const t=localStorage.getItem('ventra.theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}
 
