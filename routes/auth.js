@@ -260,7 +260,7 @@ router.post('/redeem-access-code', async (req, res) => {
     const code = String(req.body.code || '').trim().toUpperCase();
     const pin = String(req.body.pin || '').trim();
     const verification = String(req.body.verification || '').trim().toLowerCase();
-    if (!code || !/^\\d{4}$/.test(pin) || verification !== 'vent26') {
+    if (!code || !/^\d{4}$/.test(pin) || verification !== 'vent26') {
       return res.status(400).json({ message: 'Enter the access code, your 4-digit PIN, and the additional verification phrase.' });
     }
 
