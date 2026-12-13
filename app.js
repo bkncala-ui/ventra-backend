@@ -760,17 +760,73 @@ function genConcepts(){
 }
 function makeKit(){
   const d=D(),b=S.brand;const lg=b.saved[0]||b.concepts[b.sel==null?0:b.sel]||genConcepts()[0];
-  const name=lg.text;const slogan=b.favSlogans[0]||(b.slogans[0]&&b.slogans[0].text)||'';
-  const traits=(d.bizPersonality.length?d.bizPersonality:['Trustworthy']).slice(0,3);
+  const name=lg.text||d.name||'Brand';const slogan=b.favSlogans[0]||(b.slogans[0]&&b.slogans[0].text)||'';
+  const traits=(d.bizPersonality&&d.bizPersonality.length?d.bizPersonality:['Trustworthy']).slice(0,3);
+  const customer=short(d.customer,120)||'the customers your business is designed to serve';
+  const problem=short(d.problem,150)||'a problem your customers face';
+  const offer=short(d.does||d.idea,180)||'an offer designed to help customers';
   const sec=Object.assign({},lg,{type:lg.type==='lettermark'?'wordmark':'lettermark'});
   const head=FONTS[lg.font]||FONTS.modern;
-  return{logo:lg,secondary:sec,icon:Object.assign({},lg,{type:'symbol'}),colors:[['Primary',lg.colors[0]],['Accent',lg.colors[1]],['Ink',lg.colors[2]],['Paper','#FFFFFF']],
-   type:{head:head[0],body:'Instrument Sans'},slogan,
-   desc:`${name} is a ${ind(d).label.toLowerCase()} brand for ${short(d.customer,60)||'its customers'}. ${short(d.does,120)||short(d.idea,120)}`,
-   voice:{traits,dos:['Use short sentences','Speak to one customer','Show proof before claims'],donts:['Use jargon','Overpromise','Copy competitors']},
-   bio:`${name} · ${short(d.does||d.idea,80)}${slogan?' · '+slogan:''}`.slice(0,150),
-   about:`${name} helps ${short(d.customer,60)||'customers'} with ${short(d.problem,80)||'a real problem'}. We ${short(d.does,100)||'deliver a simple, reliable service'}.`,
-   rules:['Keep clear space around the logo equal to the height of the first letter.','Do not use the logo smaller than 24 px wide on screen.','Use Primary for the logo and buttons, Accent for highlights only.','Never stretch, rotate or recolour the logo outside the palette.']};
+  const isFashion=d.industry==='fashion';
+  const photo=isFashion
+    ?'Show the clothing on real people in natural settings. Use varied styling, clear garment details and comfortable poses that let each person express their own style.'
+    :'Use clear, natural images that show the product or service in use. Keep lighting, backgrounds and framing consistent.';
+  const packaging=d.capital<1000
+    ?'Start with simple, low-cost packaging. Use a consistent label or thank-you card and add more packaging only when the budget supports it.'
+    :'Keep packaging practical and consistent with the palette. Make the brand name easy to see and include clear care or use information when relevant.';
+  return{
+    logo:lg,secondary:sec,icon:Object.assign({},lg,{type:'symbol'}),
+    colors:[['Primary',lg.colors[0]],['Accent',lg.colors[1]],['Ink',lg.colors[2]],['Paper','#FFFFFF']],
+    type:{head:head[0],body:'Instrument Sans'},slogan,
+    audience:customer,problem,offer,
+    positioning:`For ${customer}, ${name} is a ${ind(d).label.toLowerCase()} brand offering ${offer.toLowerCase()}.`,
+    promise:`${name} helps ${customer} with ${problem.toLowerCase()}.`,
+    mission:`${name} exists to make it easier for ${customer} to get ${offer.toLowerCase()}.`,
+    desc:`${name} is a ${ind(d).label.toLowerCase()} brand for ${short(d.customer,60)||'its customers'}. ${short(d.does,120)||short(d.idea,120)}`,
+    voice:{traits,dos:['Use short, clear sentences','Speak to the customer directly','Describe real product details and benefits'],donts:['Use jargon','Make claims you cannot support','Copy competitors or pressure customers']},
+    bio:`${name} · ${short(d.does||d.idea,80)}${slogan?' · '+slogan:''}`.slice(0,150),
+    about:`${name} helps ${short(d.customer,60)||'customers'} with ${short(d.problem,80)||'a real problem'}. We ${short(d.does,100)||'offer a clear, practical solution'}.`,
+    productCopy:`Meet [product name] from ${name}. ${short(d.does||d.idea,110)||'Made with your everyday needs in mind.'} ${slogan||''}`.trim(),
+    launchCaption:`Introducing ${name}: ${short(d.idea,100)||'a new offer for '+customer}. ${slogan||'More details coming soon.'}`,
+    photo,packaging,
+    pillars:['Show the product or service clearly','Share the process behind the work','Answer real customer questions'],
+    rules:['Keep clear space around the logo equal to the height of the first letter.','Do not use the logo smaller than 24 px wide on screen.','Use Primary for the logo and buttons, Accent for highlights only.','Never stretch, rotate or recolour the logo outside the palette.']
+  };
+}
+function brandKitHTML(kit){
+  const list=items=>(items||[]).map(x=>'<li>'+esc(x)+'</li>').join('');
+  return`<div class="stack">
+    <div class="grid g2" style="align-items:start"><div class="card"><h3>Logo system</h3>${logoBox(kit.logo,{nowm:true})}<h3 style="margin-top:14px">Secondary logo</h3>${logoBox(kit.secondary,{nowm:true})}<h3 style="margin-top:14px">Icon</h3><div style="max-width:140px">${logoBox(kit.icon,{nowm:true})}</div></div>
+    <div class="stack"><div class="card"><h3>Colour palette</h3><div class="grid g4" style="gap:8px">${kit.colors.map(c=>`<div><div class="swatch" style="background:${c[1]};color:${c[0]==='Paper'?'#111':'#fff'}">${esc(c[1])}</div><div class="small muted">${esc(c[0])}</div></div>`).join('')}</div><p class="small muted" style="margin-top:8px">Primary anchors the identity; Accent is for highlights; Ink and Paper keep text readable.</p></div>
+    <div class="card"><h3>Typography</h3><p style="font-family:'${esc(kit.type.head)}',sans-serif;font-size:1.5rem;font-weight:700">Headings: ${esc(kit.type.head)}</p><p class="small muted">Body text: ${esc(kit.type.body)}. Keep type sizes and spacing consistent.</p></div>
+    <div class="card"><h3>Tagline</h3><p>${esc(kit.slogan||'Choose a saved slogan to add it to your kit.')}</p></div></div></div>
+    <div class="grid g2" style="align-items:start"><div class="card"><h3>Brand foundations</h3><dl class="kv"><dt>Audience</dt><dd>${esc(kit.audience)}</dd><dt>Customer need</dt><dd>${esc(kit.problem)}</dd><dt>Offer</dt><dd>${esc(kit.offer)}</dd><dt>Positioning</dt><dd>${esc(kit.positioning)}</dd><dt>Promise</dt><dd>${esc(kit.promise)}</dd><dt>Purpose</dt><dd>${esc(kit.mission)}</dd></dl></div>
+    <div class="card"><h3>Descriptions and copy</h3><p class="small"><b>Brand description</b><br>${esc(kit.desc)}</p><p class="small" style="margin-top:10px"><b>About</b><br>${esc(kit.about)}</p><p class="small" style="margin-top:10px"><b>Social bio</b><br><span class="mono">${esc(kit.bio)}</span></p><p class="small" style="margin-top:10px"><b>Product copy template</b><br>${esc(kit.productCopy)}</p><p class="small" style="margin-top:10px"><b>Launch caption draft</b><br>${esc(kit.launchCaption)}</p></div></div>
+    <div class="grid g2" style="align-items:start"><div class="card"><h3>Brand voice</h3><div class="chips">${kit.voice.traits.map(x=>`<span class="tag acc">${esc(x)}</span>`).join('')}</div><p class="small" style="margin-top:8px"><b>Do:</b> ${kit.voice.dos.map(esc).join('; ')}.</p><p class="small"><b>Avoid:</b> ${kit.voice.donts.map(esc).join('; ')}.</p><h3 style="margin-top:14px">Content themes</h3><ul class="small">${list(kit.pillars)}</ul></div>
+    <div class="card"><h3>Photo direction</h3><p class="small">${esc(kit.photo)}</p><h3 style="margin-top:14px">Packaging direction</h3><p class="small">${esc(kit.packaging)}</p><h3 style="margin-top:14px">Logo and colour rules</h3><ul class="small">${list(kit.rules)}</ul><p class="small muted" style="margin-top:8px">Social sizes: profile 400×400, cover 1500×500. Check contrast before placing text over colour.</p></div></div>
+  </div>`;
+}
+function downloadBrandKit(){
+  if(!entitled('kit')){openPricing('A plan or one-time kit unlock is needed to export the brand kit.');return}
+  const kit=S.brand.kit||makeKit();
+  const escHtml=esc;
+  const list=items=>(items||[]).map(x=>'<li>'+escHtml(x)+'</li>').join('');
+  const swatches=kit.colors.map(c=>`<div class="swatch"><span style="background:${escHtml(c[1])}"></span><b>${escHtml(c[0])}</b><code>${escHtml(c[1])}</code></div>`).join('');
+  const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(kit.logo.text)} Brand Kit</title>
+  <style>
+  *{box-sizing:border-box}body{margin:0;background:#f4f1eb;color:#202124;font:16px/1.55 Arial,sans-serif}.page{max-width:980px;margin:32px auto;padding:40px;background:#fff;border-radius:16px}.top{display:flex;justify-content:space-between;align-items:center;gap:24px;border-bottom:1px solid #ddd;padding-bottom:24px}.top svg{width:min(320px,50%);height:auto}.eyebrow{text-transform:uppercase;letter-spacing:.12em;color:#626a76;font-size:12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:18px 0}.card{border:1px solid #ddd;border-radius:12px;padding:18px;break-inside:avoid}.card h2,.card h3{margin:0 0 10px}.swatch{display:grid;grid-template-columns:42px 1fr;gap:8px;align-items:center;margin:10px 0}.swatch span{grid-row:span 2;width:42px;height:42px;border-radius:8px;border:1px solid #ccc}.swatch code{color:#666}.logo{display:flex;gap:14px;align-items:center;margin:18px 0}.logo svg{width:100px;height:60px}.print{position:fixed;right:20px;top:20px;padding:10px 16px;border:0;border-radius:8px;background:#243fca;color:white;cursor:pointer}@media print{body{background:white}.page{max-width:none;margin:0;padding:20px;border-radius:0}.print{display:none}}
+  </style><button class="print" onclick="window.print()">Print / Save as PDF</button><main class="page">
+  <header class="top"><div><p class="eyebrow">Brand Kit</p><h1>${escHtml(kit.logo.text)}</h1><p>${escHtml(kit.slogan||kit.promise)}</p></div>${logoSVG(kit.logo,{nowm:true})}</header>
+  <section class="grid"><article class="card"><h2>Brand foundations</h2><p><b>Audience:</b> ${escHtml(kit.audience)}</p><p><b>Need:</b> ${escHtml(kit.problem)}</p><p><b>Offer:</b> ${escHtml(kit.offer)}</p><p><b>Positioning:</b> ${escHtml(kit.positioning)}</p><p><b>Promise:</b> ${escHtml(kit.promise)}</p><p><b>Purpose:</b> ${escHtml(kit.mission)}</p></article>
+  <article class="card"><h2>Colour palette</h2>${swatches}<h3>Typography</h3><p>Headings: ${escHtml(kit.type.head)}<br>Body: ${escHtml(kit.type.body)}</p></article></section>
+  <section class="grid"><article class="card"><h2>Logo system</h2><div class="logo">${logoSVG(kit.logo,{nowm:true})}<span>Primary</span></div><div class="logo">${logoSVG(kit.secondary,{nowm:true})}<span>Secondary</span></div><div class="logo">${logoSVG(kit.icon,{nowm:true})}<span>Icon</span></div></article>
+  <article class="card"><h2>Voice and messaging</h2><p><b>Traits:</b> ${kit.voice.traits.map(escHtml).join(', ')}</p><p><b>Do:</b> ${kit.voice.dos.map(escHtml).join('; ')}</p><p><b>Avoid:</b> ${kit.voice.donts.map(escHtml).join('; ')}</p><p><b>About:</b> ${escHtml(kit.about)}</p><p><b>Bio:</b> ${escHtml(kit.bio)}</p><p><b>Product copy:</b> ${escHtml(kit.productCopy)}</p><p><b>Launch caption:</b> ${escHtml(kit.launchCaption)}</p></article></section>
+  <section class="grid"><article class="card"><h2>Visual direction</h2><p><b>Photography:</b> ${escHtml(kit.photo)}</p><p><b>Packaging:</b> ${escHtml(kit.packaging)}</p><p><b>Content themes:</b></p><ul>${list(kit.pillars)}</ul></article><article class="card"><h2>Usage rules</h2><ul>${list(kit.rules)}</ul></article></section>
+  </main></html>`;
+  const slug=String(kit.logo.text||'brand-kit').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'brand-kit';
+  const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download=slug+'-brand-kit.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast('Brand kit downloaded. Open it to print or save as PDF.');
 }
 
 /* ===== MATCHING ===== */
@@ -1102,14 +1158,9 @@ function vBrand(){
     <label class="f">Tagline (optional)${inp('ui.logoTag','Tagline','text','data-live="render"')}</label></div></div></div>`:''}`;
   }
   if(t==='kit'){
-    const ok=entitled('kit');const kit=B.kit||makeKit();
-    const inner=`<div class="grid g2" style="align-items:start"><div class="card"><h3>Logo</h3>${logoBox(kit.logo,{nowm:true})}<h3 style="margin-top:14px">Secondary logo</h3>${logoBox(kit.secondary,{nowm:true})}<h3 style="margin-top:14px">Icon</h3><div style="max-width:140px">${logoBox(kit.icon,{nowm:true})}</div></div>
-    <div class="stack"><div class="card"><h3>Colour palette</h3><div class="grid g4" style="gap:8px">${kit.colors.map(c=>`<div><div class="swatch" style="background:${c[1]};color:${c[0]==='Paper'?'#111':'#fff'}">${c[1]}</div><div class="small muted">${c[0]}</div></div>`).join('')}</div></div>
-    <div class="card"><h3>Typography</h3><p style="font-family:'${kit.type.head}',sans-serif;font-size:1.5rem;font-weight:700">${esc(kit.type.head)}</p><p class="small muted">Headings. Body text: ${esc(kit.type.body)}.</p></div>
-    <div class="card"><h3>Slogan</h3><p>${esc(kit.slogan||'Generate and save a slogan to add it here.')}</p></div></div></div>
-    <div class="grid g2" style="margin-top:16px;align-items:start"><div class="card"><h3>Brand description</h3><p>${esc(kit.desc)}</p><h3 style="margin-top:14px">Business description</h3><p>${esc(kit.about)}</p><h3 style="margin-top:14px">Social media bio</h3><p class="mono small">${esc(kit.bio)}</p></div>
-    <div class="card"><h3>Brand voice</h3><div class="chips">${kit.voice.traits.map(x=>`<span class="tag acc">${esc(x)}</span>`).join('')}</div><p class="small" style="margin-top:8px"><b>Do:</b> ${kit.voice.dos.map(esc).join('; ')}.</p><p class="small"><b>Avoid:</b> ${kit.voice.donts.map(esc).join('; ')}.</p><h3 style="margin-top:14px">Basic guidelines</h3><ul class="small">${kit.rules.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>${entitled('adv')?`<h3 style="margin-top:14px">Extended (Pro)</h3><p class="small muted">Social sizes: profile 400×400, cover 1500×500. Use the inverse logo on dark backgrounds. Minimum contrast 4.5:1 for text.</p>`:'<p class="small muted" style="margin-top:8px">Extended guidelines and logo variants are on Pro and Scale.</p>'}</div></div>`;
-    body=`<div class="row between" style="margin-bottom:12px"><h3>Brand kit</h3>${ok?btn('saveKit','',B.kit?'Update saved kit':'Save kit to workspace','primary'):''}</div>${ok?inner:`<div style="position:relative"><div class="locked" aria-hidden="true">${inner}</div><div class="card lift" style="position:absolute;left:50%;top:80px;transform:translateX(-50%);width:min(440px,92%);text-align:center"><h3>Unlock your brand kit</h3><p class="small muted" style="margin:6px 0 12px">Previews are free. Generating and exporting the full kit needs a plan, or a one-time unlock for this kit.</p><div class="row" style="justify-content:center">${btn('unlock','','Unlock this kit · R149','primary')}${btn('pricing','','See plans')}</div><p class="small muted" style="margin-top:8px">Subscribers are not charged again for what their plan includes.</p></div></div>`}`;
+    const ok=entitled('kit'),kit=B.kit||makeKit();
+    const inner=brandKitHTML(kit);
+    body=`<div class="row between" style="margin-bottom:12px"><h3>Brand kit</h3><div class="row">${ok?btn('downloadBrandKit','','Download printable kit','sm'):''}${ok?btn('saveKit','',B.kit?'Update saved kit':'Save kit to workspace','primary'):''}</div></div>${ok?inner:`<div style="position:relative"><div class="locked" aria-hidden="true">${inner}</div><div class="card lift" style="position:absolute;left:50%;top:80px;transform:translateX(-50%);width:min(440px,92%);text-align:center"><h3>Unlock your brand kit</h3><p class="small muted" style="margin:6px 0 12px">Previews are free. Generating and exporting the full kit needs a plan, or a one-time unlock for this kit.</p><div class="row" style="justify-content:center">${btn('unlock','','Unlock this kit · R149','primary')}${btn('pricing','','See plans')}</div><p class="small muted" style="margin-top:8px">Subscribers are not charged again for what their plan includes.</p></div></div>`}`;
   }
   if(t==='check'){
     const name=B.checked||'';const slug=name.toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -1932,6 +1983,7 @@ const ACT={
  saveLogo:()=>{const c=S.brand.concepts[S.brand.sel];if(!c)return;S.brand.saved.unshift(JSON.parse(JSON.stringify(c)));S.brand.saved=S.brand.saved.slice(0,12);if(S.brand.saved.length===1){remember('Brand direction',c.text+' · '+cap(c.type)+' logo, '+FONTS[c.font][1]);addXP(25)}save();render();toast('Saved to your business workspace')},
  exportLogo:a=>{const c=S.brand.concepts[S.brand.sel];if(!c)return;if(!entitled('export')){openPricing('Export needs a plan or a one-time unlock.');return}const svg=logoSVG(c);if(a==='svg')copyText(svg,'SVG copied');else if(a==='code')openModal(`<div class="stack"><h3>SVG code</h3><textarea class="input mono" style="min-height:240px" readonly>${esc(svg)}</textarea>${btn('closeModal','','Close')}</div>`);else copyPNG(svg)},
  variants:()=>{if(!entitled('adv')){openPricing('Logo variants are on Pro and Scale.');return}const c=S.brand.concepts[S.brand.sel];if(!c)return;openModal(`<div class="stack"><h3>Logo variants</h3><div class="grid g2"><div>${logoBox(c,{mono:true,nowm:true})}<p class="small muted">Mono</p></div><div>${logoBox(c,{inverse:true,nowm:true})}<p class="small muted">Inverse</p></div></div>${btn('closeModal','','Close')}</div>`)},
+ downloadBrandKit:()=>downloadBrandKit(),
  saveKit:()=>{if(!entitled('kit')){openPricing();return}S.brand.kit=makeKit();const k=S.brand.kit;remember('Brand direction',k.logo.text+' brand kit saved');S.done.brandKit=S.done.brandKit||iso(today());if(!S.brand.saved.length)S.brand.saved.push(k.logo);addXP(40);save();render();toast('Brand kit saved to your workspace (+40 XP)')},
  unlock:()=>openCheckout('kit'),
  pricing:()=>openPricing(),checkout:a=>openCheckout(a),pay:a=>pay(a),cycle:a=>{S.ui.cycle=a;save();render()},
