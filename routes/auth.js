@@ -247,6 +247,48 @@ router.post('/reset-password', async (req, res) => {
   }
 });
 
+// POST /api/auth/redeem-access-code
+// Requires an active Ventra account, the existing access code, and the added verification phrase.
+router.post('/redeem-access-code', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ message: 'Sign in to redeem your access code.' });
+    }
+
+    const decoded = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET);
+    const code = String(req.body.code || '').trim().toUpperCase();
+    const verification = String(req.body.verification || '').trim().toLowerCase();
+    if (!code || verification !== 'vent26') {
+      return res.status(400).json({ message: 'Enter the access code and the additional verification phrase.' });
+    }
+
+    const submittedHash = crypto.createHash('sha256').update('ventra:code:' + code).digest();
+    const expectedHash = Buffer.from('4f6ed2b659701a013d6667583b186802449eb3a8fee4d22d9108f955df7742cd', 'hex');
+    if (submittedHash.length !== expectedHash.length || !crypto.timingSafeEqual(submittedHash, expectedHash)) {
+      return res.status(400).json({ message: 'Access code not recognised.' });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      decoded.userId,
+      { $set: { founderAccess: true } },
+      { new: true, runValidators: true }
+    ).select('_id founderAccess');
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    return res.json({ message: 'Founder access unlocked.', founderAccess: true });
+  } catch (err) {
+    if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
+      return res.status(401).json({ message: 'Your sign-in has expired. Please sign in again.' });
+    }
+    console.error('Redeem access code error:', err.message);
+    return res.status(500).json({ message: 'Access code could not be verified right now.' });
+  }
+});
+
 // GET /api/auth/me
 router.get('/me', async (req, res) => {
   try {
